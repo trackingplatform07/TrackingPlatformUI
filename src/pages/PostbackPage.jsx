@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import "../css/PostbackPage.css";
@@ -6,6 +7,19 @@ import "../css/PostbackPage.css";
 const POSTBACK_TYPES = ["S2S", "Pixel", "iframe", "Google Tag Manager", "Web SDK", "iGaming"];
 
 const TOKEN_COLUMNS = ["AdvSub1", "AdvSub4", "Payout", "AdvSub2", "AdvSub5", "Currency", "AdvSub3", "Sale", "Event"];
+
+// query parameter each token adds to the postback link
+const TOKEN_PARAMS = {
+  AdvSub1: "adv_sub1",
+  AdvSub2: "adv_sub2",
+  AdvSub3: "adv_sub3",
+  AdvSub4: "adv_sub4",
+  AdvSub5: "adv_sub5",
+  Payout: "payout",
+  Currency: "currency",
+  Sale: "sale",
+  Event: "event",
+};
 
 const MOBILE_ATTRIBUTION_INTEGRATIONS = [
   { key: "offer18", name: "Nexa Fliker (SDK)", logoClass: "logo-offer18", buttons: [{ label: "Android", icon: "📱" }, { label: "iOS (comming soon)", icon: "🍎", disabled: true }] },
@@ -42,6 +56,7 @@ const webSdkSnippet = (offerId) => `<script>
 </script>`;
 
 export default function PostbackPage() {
+  const location = useLocation();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [offers, setOffers] = useState([]);
   const [offersLoading, setOffersLoading] = useState(true);
@@ -64,7 +79,8 @@ export default function PostbackPage() {
   const [postbackSelectionMode, setPostbackSelectionMode] = useState("advertiser");
   const [advertisers, setAdvertisers] = useState([]);
   const [advertisersLoading, setAdvertisersLoading] = useState(true);
-  const [postbackAdvertiserId, setPostbackAdvertiserId] = useState("");
+  // opened from an advertiser's details page: that advertiser is selected
+  const [postbackAdvertiserId, setPostbackAdvertiserId] = useState(() => (location.state?.advertiserId ? String(location.state.advertiserId) : ""));
   const [showMobileAttributionModal, setShowMobileAttributionModal] = useState(false);
 
   useEffect(() => {
@@ -126,11 +142,28 @@ export default function PostbackPage() {
     setPostbackSelectionMode((current) => (current === "advertiser" ? "offer" : "advertiser"));
   };
 
-  const postbackUrl = postbackSelectionMode === "offer" && postbackOfferId
-    ? postbackType === "Web SDK"
-      ? webSdkSnippet(postbackOfferId)
-      : `https://demo40.o18.click/p?o=${postbackOfferId}&m=4860&tid={REPLACE}`
-    : `https://demo40.o18.click/p?m=4860&tid={REPLACE}`;
+  // the postback link for the chosen offer (or the global one), with the ticked tokens appended
+  const offerParam = postbackSelectionMode === "offer" && postbackOfferId ? `&o=${postbackOfferId}` : "";
+  const tokenParams = TOKEN_COLUMNS
+    .filter((token) => postbackTokens[token])
+    .map((token) => `&${TOKEN_PARAMS[token]}={REPLACE}`)
+    .join("");
+  const baseUrl = `https://demo40.o18.click/p?m=4860${offerParam}&tid={REPLACE}${tokenParams}`;
+
+  // each postback type shows the link the way it is installed
+  const postbackUrl = {
+    S2S: baseUrl,
+    Pixel: `<img src="${baseUrl}" width="1" height="1" alt="" />`,
+    iframe: `<iframe src="${baseUrl}" width="1" height="1" frameborder="0" scrolling="no"></iframe>`,
+    "Google Tag Manager": `<script>
+  (function () {
+    var pixel = new Image();
+    pixel.src = "${baseUrl.replace("tid={REPLACE}", "tid=" + "{{Click ID}}")}";
+  })();
+</script>`,
+    "Web SDK": webSdkSnippet(postbackSelectionMode === "offer" && postbackOfferId ? postbackOfferId : "{OFFER_ID}"),
+    iGaming: `${baseUrl}&event={EVENT}&amount={AMOUNT}&currency={CURRENCY}`,
+  }[postbackType] || baseUrl;
 
   const togglePostbackToken = (key) => {
     setPostbackTokens((current) => ({ ...current, [key]: !current[key] }));

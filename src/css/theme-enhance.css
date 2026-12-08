@@ -547,7 +547,7 @@ table tr:hover td {
     inset: var(--nf-topbar-h) 0 0 0;
     z-index: 1090;
     background: rgba(15, 23, 42, .45);
-    backdrop-filter: blur(2px);
+    backdrop-filter: none;
   }
 
   .of-layout > .of-main,
@@ -875,3 +875,283 @@ table tr:hover td {
   white-space: nowrap;
   cursor: pointer;
 }
+
+/* ---------------------------------------------------------------------------
+   Top bar menus: Shortcuts, Notifications, Admin (components/Header.jsx) */
+.nf-top-menu { position: relative; }
+.nf-topbar .nf-top-caret { width: 13px; height: 13px; opacity: .8; transition: transform .15s; }
+.nf-topbar .is-open .nf-top-caret,
+.nf-topbar .nf-user-trigger[aria-expanded="true"] .nf-top-caret { transform: rotate(180deg); }
+.nf-topbar .nf-top-link.is-open,
+.nf-topbar .nf-top-btn.is-open,
+.nf-topbar .nf-user-trigger[aria-expanded="true"] {
+  background: var(--nf-top-hover);
+  color: var(--nf-top-strong);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28);
+}
+.nf-topbar .nf-user-trigger .nf-user-caret { display: none; }
+
+.nf-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 1101;
+  border: 1px solid #e3e8f0;
+  border-radius: 14px;
+  background: #fff;
+  color: #1b2536;
+  box-shadow: 0 24px 48px -18px rgba(15, 23, 42, .4), 0 2px 6px rgba(15, 23, 42, .06);
+  text-align: left;
+  animation: nfDropIn .14s ease-out;
+}
+@keyframes nfDropIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+.nf-badge {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border: 2px solid var(--nf-top-bg, #1e2d4f);
+  border-radius: 999px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+.nf-topbar .nf-bell { position: relative; }
+
+/* Shortcuts */
+.nf-shortcuts-menu {
+  right: -120px;
+  width: 560px;
+  max-height: calc(100vh - 90px);
+  padding: 14px;
+  overflow-y: auto;
+}
+.nf-shortcuts-group + .nf-shortcuts-group { margin-top: 12px; }
+.nf-shortcuts-group h4 {
+  margin: 0 0 8px;
+  padding-left: 9px;
+  border-left: 3px solid #12a06a;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.nf-shortcuts-group.tone-blue h4 { border-left-color: #2f62b3; }
+.nf-shortcuts-group.tone-violet h4 { border-left-color: #7c5cdb; }
+.nf-shortcuts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.nf-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border: 1px solid #e6ebf2;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.nf-shortcut:hover { border-color: #c9d6ea; background: #f8fafd; box-shadow: 0 4px 12px -8px rgba(15, 23, 42, .35); color: inherit; }
+.nf-shortcut-icon {
+  display: grid;
+  flex: 0 0 34px;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #e8f7f0;
+  color: #12a06a;
+}
+.tone-blue .nf-shortcut-icon { background: #e9f0fb; color: #2f62b3; }
+.tone-violet .nf-shortcut-icon { background: #f1edfc; color: #7c5cdb; }
+.nf-shortcut-icon svg { width: 17px; height: 17px; }
+.nf-shortcut-text { display: grid; flex: 1; min-width: 0; gap: 2px; }
+.nf-shortcut-text strong { font-size: 13px; font-weight: 600; color: #1b2536; }
+.nf-shortcut-text small { overflow: hidden; color: #64748b; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.nf-shortcut-arrow { flex: 0 0 auto; width: 14px; height: 14px; color: #94a3b8; }
+
+/* Notifications */
+.nf-notifications-menu { right: -60px; width: 360px; overflow: hidden; }
+.nf-notifications-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid #eef1f5;
+}
+.nf-notifications-head strong { font-size: 15px; }
+.nf-notifications-head button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: #2f62b3 !important;
+  font-size: 12px !important;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nf-notifications-head button svg { width: 15px; height: 15px; }
+.nf-notifications-list { max-height: 380px; overflow-y: auto; }
+.nf-notification {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px 12px 26px;
+  border-bottom: 1px solid #f1f4f8;
+  color: inherit;
+  text-decoration: none;
+}
+.nf-notification:hover { background: #f8fafd; color: inherit; }
+.nf-notification.is-unread { background: #f2f6fc; }
+.nf-notification.is-unread::before {
+  content: "";
+  position: absolute;
+  top: 24px;
+  left: 11px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #1e2d4f;
+}
+.nf-notification-icon {
+  display: grid;
+  flex: 0 0 32px;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e9f0fb;
+  color: #2f62b3;
+}
+.nf-notification-icon.tone-green { background: #e8f7f0; color: #12a06a; }
+.nf-notification-icon svg { width: 16px; height: 16px; }
+.nf-notification-body { display: grid; gap: 2px; min-width: 0; }
+.nf-notification-body strong { font-size: 13px; font-weight: 600; }
+.nf-notification-body span { color: #475569; font-size: 12px; line-height: 1.4; }
+.nf-notification-body small { margin-top: 3px; color: #94a3b8; font-size: 11px; }
+.nf-notifications-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 32px 16px;
+  color: #64748b;
+  font-size: 13px;
+}
+.nf-notifications-empty svg { width: 28px; height: 28px; color: #94a3b8; }
+
+/* Admin menu */
+.nf-dropdown.nf-user-menu { width: 270px; padding: 8px; border-radius: 14px; }
+.nf-user-menu .nf-user-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 6px;
+  padding: 8px 8px 12px;
+  border-bottom: 1px solid #eef1f5;
+}
+.nf-user-head-avatar {
+  display: grid;
+  flex: 0 0 40px;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #1e2d4f;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+}
+.nf-user-head-text { display: grid; gap: 1px; min-width: 0; }
+.nf-user-head-text strong { overflow: hidden; color: #1b2536; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.nf-user-head-text span { overflow: hidden; color: #64748b; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.nf-user-head-text em {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e9f0fb;
+  color: #1e2d4f;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+}
+.nf-user-menu a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 8px;
+  color: #1b2536;
+  font-size: 14px;
+}
+.nf-menu-icon {
+  display: grid;
+  flex: 0 0 28px;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: #f1f4f8;
+  color: #475569;
+}
+.nf-menu-icon svg { width: 16px; height: 16px; }
+.nf-user-menu a.is-danger .nf-menu-icon { background: #fdecec; color: #dc2626; }
+.nf-badge.nf-badge-inline { position: static; margin-left: auto; border-color: #fff; }
+.nf-menu-divider { height: 1px; margin: 6px 0; background: #eef1f5; }
+
+@media (max-width: 767px) {
+  .nf-shortcuts-menu { position: fixed; top: 60px; right: 8px; left: 8px; width: auto; }
+  .nf-shortcuts-grid { grid-template-columns: 1fr; }
+  .nf-notifications-menu { position: fixed; top: 60px; right: 8px; left: 8px; width: auto; }
+}
+
+/* the older ".of-top-actions span { display: inline-flex }" rule must not reach the menus */
+.nf-topbar .nf-dropdown span { display: block; gap: 0; }
+.nf-topbar .nf-dropdown .nf-shortcut-icon,
+.nf-topbar .nf-dropdown .nf-notification-icon,
+.nf-topbar .nf-dropdown .nf-user-head-avatar,
+.nf-topbar .nf-dropdown .nf-menu-icon,
+.nf-topbar .nf-dropdown .nf-badge { display: grid; place-items: center; }
+.nf-topbar .nf-dropdown .nf-shortcut-text,
+.nf-topbar .nf-dropdown .nf-notification-body,
+.nf-topbar .nf-dropdown .nf-user-head-text { display: grid; gap: 2px; min-width: 0; }
+.nf-topbar .nf-shortcuts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.nf-topbar .nf-shortcuts-menu { right: 0; }
+.nf-topbar .nf-dropdown .nf-user-head-avatar { color: #fff; font-size: 16px; }
+.nf-topbar .nf-dropdown .nf-user-head-text span { color: #64748b; font-size: 12px; }
+
+/* ---------------------------------------------------------------------------
+   Readable text: status badges and small labels that were too faint against
+   their background (same colours, darker shades; nothing else changes) */
+.status.approved, .status.active, .status.paid,
+.status-approved, .status-active,
+.sec-status-pill.active { color: #15803d !important; }
+.status.pending, .status-pending { color: #b45309 !important; }
+.status.rejected, .status-rejected { color: #b91c1c !important; }
+
+/* Edit Offer header badges (Bootstrap's .badge made the text white) */
+.edit-offer-badges .badge.badge-status { background: #e6f7ec !important; color: #15803d !important; }
+.edit-offer-badges .badge.badge-outline { background: #fff !important; color: #374151 !important; }
+
+.reports-ai-btn { color: #0f766e !important; border-color: #5eb8ae !important; }
+.smart-offer-metric-label,
+.reports-summary-label { color: #b45309 !important; }
+.ref-subtitle { color: var(--nf-ink-2, #5b6b7f) !important; }
+.smart-offer-routing-empty,
+.automation-rule-subtitle,
+.arf-empty-subtitle,
+.postback-token-placeholder,
+.crm-ctit-trigger,
+.y-axis-tick,
+.x-axis-tick,
+.empty-state { color: #64748b !important; }

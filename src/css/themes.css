@@ -50,6 +50,11 @@
   --nf-chip-bg: rgba(255, 255, 255, .1);
   --nf-chip-border: rgba(255, 255, 255, .16);
 
+  /* main action (CTA) buttons: dark navy with golden-yellow text and icons */
+  --nf-cta-bg: #1b2a4a;
+  --nf-cta-bg-hover: #24365e;
+  --nf-cta-ink: #f5c044;
+
   --nf-avatar-bg: #ffffff;
   --nf-avatar-text: #1e2d4f;
   --nf-scroll: rgba(255, 255, 255, .2);

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { FiColumns } from "react-icons/fi";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import AddAffiliateModal from "../components/AddAffiliateModal";
@@ -533,7 +534,7 @@ const AffiliatesPage = () => {
               <div className="filter-icon-wrapper">
                 <button
                   ref={filterButtonRef}
-                  className="filter-icon-btn modern"
+                  className="filter-icon-btn modern nf-panel-btn"
                   onClick={(e) => {
                     e.stopPropagation();
                     if (openFilterIndex === "columns") {
@@ -545,15 +546,7 @@ const AffiliatesPage = () => {
                     }
                   }}
                 >
-                  <svg viewBox="0 0 24 24" fill="none">
-                    <path
-                      d="M3 5H21L14 13V19L10 21V13L3 5Z"
-                      stroke="#3B82F6"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
+                  <FiColumns aria-hidden="true" /> Columns
                 </button>
 
                 {openFilterIndex === "columns" && (
@@ -567,7 +560,7 @@ const AffiliatesPage = () => {
                     onClick={(e) => e.stopPropagation()}
                   >
                     <div className="filter-dropdown-header">
-                      <span>Filters & Columns</span>
+                      <span>Columns</span>
                     </div>
 
                     <div className="dropdown-section">

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import "../css/CallSupportPage.css";
+import { FaRegClock, FaRegEnvelope } from "react-icons/fa6";
+import { FiPhone, FiPhoneCall } from "react-icons/fi";
 
 const TICKETS_API = "https://localhost:7150/api/SupportTickets";
 
@@ -94,21 +96,21 @@ export default function CallSupportPage() {
 
             <div className="cs-contact-grid">
               <div className="cs-contact-card">
-                <span className="cs-contact-icon">📧</span>
+                <span className="cs-contact-icon"><FaRegEnvelope aria-hidden="true" /></span>
                 <div>
                   <div className="cs-contact-label">Email</div>
                   <a className="cs-contact-value" href="mailto:support@offer18.com">support@offer18.com</a>
                 </div>
               </div>
               <div className="cs-contact-card">
-                <span className="cs-contact-icon">☎️</span>
+                <span className="cs-contact-icon"><FiPhone aria-hidden="true" /></span>
                 <div>
                   <div className="cs-contact-label">Phone</div>
                   <a className="cs-contact-value" href="tel:+18005550199">+1 (800) 555-0199</a>
                 </div>
               </div>
               <div className="cs-contact-card">
-                <span className="cs-contact-icon">💬</span>
+                <span className="cs-contact-icon"><FaRegClock aria-hidden="true" /></span>
                 <div>
                   <div className="cs-contact-label">Support Hours</div>
                   <div className="cs-contact-value">Mon - Fri, 9am - 7pm</div>
@@ -133,7 +135,7 @@ export default function CallSupportPage() {
                 <textarea rows={3} value={message} onChange={(event) => setMessage(event.target.value)} />
               </div>
               <button type="button" className="cs-submit-btn" onClick={submitCallback} disabled={saving}>
-                {saving ? "Submitting…" : "Request Callback"}
+                {saving ? "Submitting…" : <><FiPhoneCall aria-hidden="true" /> Request Callback</>}
               </button>
             </div>
 

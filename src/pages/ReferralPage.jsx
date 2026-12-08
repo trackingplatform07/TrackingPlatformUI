@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import "../css/ReferralPage.css";
+import { FaRegCircleCheck, FaRegCopy } from "react-icons/fa6";
 
 const REFERRALS_API = "https://localhost:7150/api/Referrals";
 
@@ -141,7 +142,7 @@ export default function ReferralPage() {
                   <div className="ref-link-row">
                     <input className="ref-link-input" readOnly value={summary.referralLink} />
                     <button type="button" className="ref-copy-btn" onClick={copyLink}>
-                      <span aria-hidden="true">⧉</span> {copied ? "Copied" : "Copy"}
+                      {copied ? <FaRegCircleCheck aria-hidden="true" /> : <FaRegCopy aria-hidden="true" />} {copied ? "Copied" : "Copy"}
                     </button>
                   </div>
                 </div>

@@ -352,3 +352,23 @@
   color: #9ca3af;
   cursor: not-allowed;
 }
+/* Add / Edit Postback popups: the save button sits in a footer that stays visible at the
+   bottom of the popup while the fields and the long tokens table scroll */
+.modal-box-gp .modal-body-gp { padding-bottom: 0; }
+.modal-box-gp .modal-body-gp > form { display: flex; flex-direction: column; }
+.modal-box-gp .submit-row-gp {
+  order: 99;
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: flex-end;
+  margin: 16px -20px 0 !important;
+  padding: 12px 20px;
+  border-top: 1px solid var(--nf-line, #e6ebf2);
+  background: var(--nf-surface, #fff);
+  box-shadow: 0 -6px 14px -10px rgba(15, 23, 42, .35);
+}
+.modal-box-gp .submit-row-gp > .col-md-4-gp { display: none; }
+.modal-box-gp .submit-row-gp > .col-md-6-gp { flex: 0 0 auto; width: auto; max-width: none; padding: 0; }
+.modal-box-gp .btn-primary-gp { display: inline-flex; align-items: center; gap: 6px; width: auto !important; }

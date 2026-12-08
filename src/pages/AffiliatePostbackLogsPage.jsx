@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { FiColumns, FiFilter } from "react-icons/fi";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import "../css/ReportsPage.css";
@@ -41,6 +42,10 @@ export default function AffiliatePostbackLogsPage() {
   const [logsLoading, setLogsLoading] = useState(false);
 
   const [showFiltersPanel, setShowFiltersPanel] = useState(false);
+
+  // the drawer shows either the Filters or the Columns section
+
+  const [panelMode, setPanelMode] = useState("filters");
   const [filtersSectionOpen, setFiltersSectionOpen] = useState(true);
   const [columnsSectionOpen, setColumnsSectionOpen] = useState(false);
   const [columnSearch, setColumnSearch] = useState("");
@@ -179,7 +184,8 @@ export default function AffiliatePostbackLogsPage() {
                 <button type="button" className="events-dark-btn" onClick={submitLogs} disabled={logsLoading}>
                   <span aria-hidden="true">🕐</span> {logsLoading ? "Loading…" : "Submit"}
                 </button>
-                <button type="button" className="postback-logs-filter-btn" onClick={() => setShowFiltersPanel(true)} aria-label="Filters and columns">▽</button>
+                <button type="button" className="nf-panel-btn" onClick={() => { setPanelMode("filters"); setFiltersSectionOpen(true); setShowFiltersPanel(true); }}><FiFilter aria-hidden="true" /> Filters</button>
+                <button type="button" className="nf-panel-btn" onClick={() => { setPanelMode("columns"); setColumnsSectionOpen(true); setShowFiltersPanel(true); }}><FiColumns aria-hidden="true" /> Columns</button>
               </div>
             </div>
 
@@ -211,13 +217,14 @@ export default function AffiliatePostbackLogsPage() {
 
       {showFiltersPanel && (
         <div className="filters-panel-overlay" onClick={() => setShowFiltersPanel(false)}>
-          <div className="filters-panel" onClick={(event) => event.stopPropagation()}>
+          <div className="filters-panel" data-panel-mode={panelMode} onClick={(event) => event.stopPropagation()}>
             <header className="filters-panel-header">
-              <h2><span aria-hidden="true">▽</span> Filters &amp; Columns</h2>
+              <h2>{panelMode === "columns" ? <><FiColumns aria-hidden="true" /> Columns</> : <><FiFilter aria-hidden="true" /> Filters</>}</h2>
               <button type="button" onClick={() => setShowFiltersPanel(false)} aria-label="Close">×</button>
             </header>
 
             <div className="filters-panel-body">
+              {panelMode === "filters" && <>
               <button type="button" className="filters-panel-section-toggle" onClick={() => setFiltersSectionOpen((value) => !value)}>
                 <span aria-hidden="true">{filtersSectionOpen ? "⌄" : "›"}</span> Filters
               </button>
@@ -240,7 +247,9 @@ export default function AffiliatePostbackLogsPage() {
                   </label>
                 </div>
               )}
+              </>}
 
+              {panelMode === "columns" && <>
               <button type="button" className="filters-panel-section-toggle" onClick={() => setColumnsSectionOpen((value) => !value)}>
                 <span aria-hidden="true">{columnsSectionOpen ? "⌄" : "›"}</span> Columns
               </button>
@@ -278,6 +287,7 @@ export default function AffiliatePostbackLogsPage() {
                   </div>
                 </div>
               )}
+              </>}
             </div>
 
             <div className="filters-panel-footer">

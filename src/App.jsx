@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import LoginPage from './LoginPage';
 import Dashboard from './Dashboard';
 import ForgotPassword from './ForgotPassword';
@@ -107,6 +107,8 @@ function App() {
         <Route path="/affiliates/referral" element={<AffiliateReferralPage />} />
         <Route path="/affiliates/postback-test" element={<AffiliatePostbackTestPage />} />
         <Route path="/affiliates/postback-test/logs" element={<AffiliatePostbackTestLogsPage />} />
+        {/* "/offers" (after saving or cancelling an offer) opens the live offers list */}
+        <Route path="/offers" element={<Navigate to="/offers/live" replace />} />
         <Route path="/offers/create" element={<CreateOfferPage />} />
         <Route path="/offers/:id/edit" element={<EditOfferPage />} />
         <Route path="/offers/approved" element={<ApprovedOffersPage />} />

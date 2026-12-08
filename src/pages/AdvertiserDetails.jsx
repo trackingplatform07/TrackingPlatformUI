@@ -2,10 +2,13 @@ import React, { useEffect, useState } from "react";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import "../css/AdvertiserDetails.css";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import { browserCountryNames } from "../data/countries";
+import { FaKey, FaRegChartBar, FaRegEnvelope, FaRegFileLines, FaRegFolderOpen, FaRegShareFromSquare, FaRegUser } from "react-icons/fa6";
 
 const AdvertiserDetails = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
 
   const [advertisers, setAdvertisers] = useState([]);
   const [selected, setSelected] = useState(null);
@@ -56,11 +59,16 @@ const AdvertiserDetails = () => {
   // 🌍 Countries
   useEffect(() => {
     fetch("https://restcountries.com/v3.1/all?fields=name")
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("Unable to load countries");
+        return res.json();
+      })
       .then((data) => {
         const list = data.map((c) => c.name.common).sort();
         setCountries(list);
-      });
+      })
+      // country names built into the browser, when the country service is unavailable
+      .catch(() => setCountries(browserCountryNames()));
   }, []);
 
   // 🔹 Get advertisers list
@@ -133,8 +141,35 @@ const AdvertiserDetails = () => {
   // Action handlers
   const handleActionClick = (action) => {
     setActiveAction(action);
-    console.log(`Clicked: ${action}`);
     setTimeout(() => setActiveAction(null), 300);
+    const advertiserId = selected?.id;
+    switch (action) {
+      case 'offers':
+        navigate('/offers/live');
+        break;
+      case 'reports':
+        navigate('/reports');
+        break;
+      case 'invoices':
+        navigate('/advertisers-billing');
+        break;
+      case 'email':
+        if (selected?.email) window.location.href = `mailto:${selected.email}`;
+        else alert('This advertiser has no email address.');
+        break;
+      case 'postback':
+        // the Postback page opens with this advertiser selected
+        navigate('/offers/postback', { state: { advertiserId } });
+        break;
+      case 'login':
+        alert('Login as Advertiser is not available yet.');
+        break;
+      case 'password':
+        alert('Password reset is not available yet.');
+        break;
+      default:
+        break;
+    }
   };
   
   // Toggle sidebar function
@@ -204,43 +239,43 @@ const AdvertiserDetails = () => {
                   className={`action-btn ${activeAction === 'login' ? 'active' : ''}`}
                   onClick={() => handleActionClick('login')}
                 >
-                  🔑 Login as Advertiser
+                  <FaRegUser aria-hidden="true" /> Login as Advertiser
                 </button>
                 <button 
                   className={`action-btn ${activeAction === 'offers' ? 'active' : ''}`}
                   onClick={() => handleActionClick('offers')}
                 >
-                  📦 Offers
+                  <FaRegFolderOpen aria-hidden="true" /> Offers
                 </button>
                 <button 
                   className={`action-btn ${activeAction === 'reports' ? 'active' : ''}`}
                   onClick={() => handleActionClick('reports')}
                 >
-                  📊 Reports
+                  <FaRegChartBar aria-hidden="true" /> Reports
                 </button>
                 <button 
                   className={`action-btn ${activeAction === 'invoices' ? 'active' : ''}`}
                   onClick={() => handleActionClick('invoices')}
                 >
-                  📄 Invoices
+                  <FaRegFileLines aria-hidden="true" /> Invoices
                 </button>
                 <button 
                   className={`action-btn ${activeAction === 'email' ? 'active' : ''}`}
                   onClick={() => handleActionClick('email')}
                 >
-                  ✉️ Email
+                  <FaRegEnvelope aria-hidden="true" /> Email
                 </button>
                 <button 
                   className={`action-btn ${activeAction === 'postback' ? 'active' : ''}`}
                   onClick={() => handleActionClick('postback')}
                 >
-                  🔗 Postback
+                  <FaRegShareFromSquare aria-hidden="true" /> Postback
                 </button>
                 <button 
                   className={`action-btn ${activeAction === 'password' ? 'active' : ''}`}
                   onClick={() => handleActionClick('password')}
                 >
-                  🔐 Password Reset
+                  <FaKey aria-hidden="true" /> Password Reset
                 </button>
               </div>
 

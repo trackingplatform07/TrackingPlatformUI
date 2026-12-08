@@ -217,3 +217,7 @@
   padding: 30px 0;
   color: var(--nf-ink-2, #6b7684);
 }
+
+/* subtitle: plain readable text, the section names in bold */
+.clog-highlight,
+.clog-highlight-orange { color: var(--nf-ink, #1b2536) !important; font-weight: 600; }

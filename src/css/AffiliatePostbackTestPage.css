@@ -224,3 +224,7 @@
   padding: 30px 0;
   color: var(--nf-ink-2, #6b7684);
 }
+
+/* "Step 1) Initiate Test" at its own width on the right (a global button rule made it full width) */
+.apt-initiate-btn { display: flex; align-items: center; justify-content: center; gap: 7px; width: auto !important; min-width: 190px; margin-left: auto !important; padding: 0 22px !important; white-space: nowrap; }
+.apt-dark-btn { white-space: nowrap; width: auto !important; }

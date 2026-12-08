@@ -67,7 +67,7 @@
 
 .info-card {
   background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(8px);
+  backdrop-filter: none;
   border-radius: 16px;
   padding: 1.5rem;
   text-align: center;
@@ -439,9 +439,9 @@
 .login-card {
   border: 1px solid rgba(255, 255, 255, .7);
   border-radius: 22px;
-  background: rgba(255, 255, 255, .86);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: #fff;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   box-shadow: 0 30px 60px -30px rgba(30, 27, 75, .35), 0 1px 2px rgba(15, 23, 42, .05);
 }
 

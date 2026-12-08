@@ -22,7 +22,9 @@ function parse(color) {
 function classify(btn) {
   const cs = getComputedStyle(btn);
   const rect = btn.getBoundingClientRect();
-  const bg = parse(cs.backgroundColor);
+  let bg = parse(cs.backgroundColor);
+  // gradient buttons: take the first colour of the gradient
+  if ((!bg || bg.a <= 0.5) && /gradient/.test(cs.backgroundImage)) bg = parse(cs.backgroundImage) || bg;
   const text = btn.textContent.trim();
 
   const isIcon = text.length <= 2 && rect.width <= rect.height * 1.6;
@@ -34,6 +36,8 @@ function classify(btn) {
     const light = (bg.r + bg.g + bg.b) / 3;
     // dark, desaturated (grey / slate) buttons are generic actions; light grey ones are soft chips
     kind = spread < 70 && light < 140 ? 'solid-neutral' : spread < 40 && light >= 140 ? 'soft' : 'solid';
+    // red buttons (delete / remove) keep their warning colour
+    if (kind === 'solid' && bg.r > bg.g + 60 && bg.r > bg.b + 60) kind = 'danger';
   } else if (cs.borderTopStyle !== 'none' && parseFloat(cs.borderTopWidth) > 0) {
     kind = 'outline';
   } else {

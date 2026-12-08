@@ -179,3 +179,30 @@ a.cs-contact-value:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* contact cards: one outline icon style; Request Callback: normal-width button on the right */
+.cs-contact-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #e9f0fb;
+  color: var(--nf-cta-bg, #1b2a4a);
+  font-size: 18px;
+}
+.cs-contact-icon svg { width: 18px; height: 18px; }
+.cs-submit-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  justify-self: end;
+  width: auto !important;
+  min-width: 180px;
+  margin-left: auto;
+  padding: 0 20px !important;
+  white-space: nowrap;
+}
+.cs-submit-btn svg { width: 15px; height: 15px; }

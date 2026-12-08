@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { FiFilter } from "react-icons/fi";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import "../css/ShortUrlPage.css";
@@ -229,7 +230,7 @@ export default function ShortUrlPage() {
                       />
                       entries
                     </label>
-                    <button type="button" className="short-url-filter-btn" onClick={openFiltersPanel} aria-label="Open filters">▽</button>
+                    <button type="button" className="short-url-filter-btn nf-panel-btn" onClick={openFiltersPanel} aria-label="Open filters"><FiFilter aria-hidden="true" /> Filters</button>
                   </div>
                 </div>
 

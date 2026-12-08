@@ -3,6 +3,7 @@ import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import "../css/AffiliateDetails.css";
 import { useParams, useNavigate } from "react-router-dom";
+import { browserCountryNames } from "../data/countries";
 
 const AffiliateDetails = () => {
   const { id } = useParams();
@@ -100,12 +101,16 @@ const AffiliateDetails = () => {
   // 🌍 Countries
   useEffect(() => {
     fetch("https://restcountries.com/v3.1/all?fields=name")
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("Unable to load countries");
+        return res.json();
+      })
       .then((data) => {
         const list = data.map((c) => c.name.common).sort();
         setCountries(list);
       })
-      .catch((err) => console.error("Error fetching countries:", err));
+      // country names built into the browser, when the country service is unavailable
+      .catch(() => setCountries(browserCountryNames()));
   }, []);
 
   // Mock managers list - replace with your API

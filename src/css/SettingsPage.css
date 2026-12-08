@@ -870,3 +870,33 @@
     margin-left: 0;
   }
 }
+
+/* Tabs as an underlined menu (General | Tracking | …); field labels in black */
+.nsp-tabs {
+  gap: 4px;
+  border-bottom: 1px solid var(--nf-line, #e3e8ef);
+}
+.nsp-tab-btn {
+  position: relative;
+  height: 42px;
+  padding: 0 16px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--nf-ink-2, #5b6b7f) !important;
+  box-shadow: none !important;
+  font: 600 14px 'Inter', Arial, sans-serif !important;
+}
+.nsp-tab-btn span[aria-hidden="true"] { display: none; }
+.nsp-tab-btn:hover { background: transparent !important; color: var(--nf-ink, #1b2536) !important; }
+.nsp-tab-btn.active { background: transparent !important; color: var(--nf-cta-bg, #1b2a4a) !important; }
+.nsp-tab-btn.active::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  bottom: -1px;
+  left: 10px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--nf-cta-bg, #1b2a4a);
+}
+.nsp-row label { color: var(--nf-ink, #1b2536) !important; font-weight: 600 !important; font-size: 13px !important; }

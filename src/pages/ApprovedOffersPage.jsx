@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { FiColumns } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { FaBullseye, FaChartBar, FaCheck, FaClock, FaDesktop, FaEllipsisV, FaFilter, FaGift, FaGlobe, FaLink, FaList, FaLock, FaPlus, FaPlusCircle, FaRegSquare, FaSearch, FaTags, FaTrash, FaUnlock, FaUserPlus, FaUsers } from "react-icons/fa";
 import Header from "../components/Header";
@@ -148,8 +149,8 @@ export default function ApprovedOffersPage() {
                   </select>
                   entries
                 </label>
-                <button type="button" className={`approved-offers-filter ${hiddenColumnCount ? "is-active" : ""}`} title="Show / hide columns" aria-label="Show / hide columns" aria-expanded={showColumns} onClick={() => setShowColumns(true)}>
-                  <FaFilter />
+                <button type="button" className={`approved-offers-filter nf-panel-btn ${hiddenColumnCount ? "is-active" : ""}`} title="Show / hide columns" aria-label="Show / hide columns" aria-expanded={showColumns} onClick={() => setShowColumns(true)}>
+                  <FiColumns aria-hidden="true" /> Columns
                   {hiddenColumnCount > 0 && <span className="nf-filter-count">{hiddenColumnCount}</span>}
                 </button>
               </div>
@@ -284,7 +285,7 @@ export default function ApprovedOffersPage() {
         <div className="nf-filter-overlay" onClick={() => setShowColumns(false)}>
           <aside className="nf-filter-panel" role="dialog" aria-label="Approved offers columns" onClick={(event) => event.stopPropagation()}>
             <header className="nf-filter-head">
-              <h3><FaFilter aria-hidden="true" /> Columns</h3>
+              <h3><FiColumns aria-hidden="true" /> Columns</h3>
               <button type="button" className="nf-filter-close" onClick={() => setShowColumns(false)} aria-label="Close columns">×</button>
             </header>
 

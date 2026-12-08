@@ -291,3 +291,30 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Referral link: the input takes the row, Copy is a normal-size button beside it */
+.ref-link-row { display: flex; align-items: center; gap: 8px; }
+.ref-link-row .ref-link-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 38px;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 1px solid var(--nf-line, #d5dde8) !important;
+  border-radius: 8px !important;
+  background: var(--nf-surface-2, #f7f9fc) !important;
+  color: var(--nf-ink, #1b2536);
+  font-size: 13px;
+}
+.ref-link-row .ref-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  width: auto !important;
+  min-width: 96px;
+  height: 38px;
+  padding: 0 16px !important;
+  white-space: nowrap;
+}

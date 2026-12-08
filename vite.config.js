@@ -29,4 +29,9 @@ function rewriteApiOrigins() {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [rewriteApiOrigins(), react()],
+  // `npm run dev` always runs on http://localhost:3000 (fails instead of picking another port)
+  server: {
+    port: 3000,
+    strictPort: true,
+  },
 })

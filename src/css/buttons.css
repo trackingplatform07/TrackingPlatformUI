@@ -48,40 +48,62 @@
 
 /* ---------- filled buttons ---------- */
 
-/* generic dark-grey action buttons take the theme accent */
-[data-nf-btn="solid-neutral"]:not(:disabled) {
-  border-color: transparent !important;
-  background: linear-gradient(135deg, var(--nf-p, #2f62b3) 0%, var(--nf-p600, #26509a) 100%) !important;
-  color: #fff !important;
-}
-
-/* coloured buttons keep their colour (status meaning) and gain a soft gloss */
+/* Main action (CTA) buttons: dark navy background, golden-yellow text and icons,
+   one height and font size everywhere */
 [data-nf-btn="solid"]:not(:disabled),
 [data-nf-btn="solid-neutral"]:not(:disabled) {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, .06) 100%) !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, .14), 0 6px 14px -8px rgba(15, 23, 42, .45),
-    inset 0 1px 0 rgba(255, 255, 255, .18) !important;
+  border: 1px solid var(--nf-cta-bg, #1b2a4a) !important;
+  background: var(--nf-cta-bg, #1b2a4a) !important;
+  background-image: none !important;
+  color: var(--nf-cta-ink, #f5c044) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .16) !important;
 }
 
-[data-nf-btn="solid-neutral"]:not(:disabled) {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, 0) 55%),
-    linear-gradient(135deg, var(--nf-p, #2f62b3) 0%, var(--nf-p600, #26509a) 100%) !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, .14), 0 8px 18px -10px rgba(var(--nf-p-rgb, 47, 98, 179), .9),
-    inset 0 1px 0 rgba(255, 255, 255, .18) !important;
+[data-nf-btn="solid"]:not(:disabled) svg,
+[data-nf-btn="solid-neutral"]:not(:disabled) svg,
+[data-nf-btn="solid"]:not(:disabled) i,
+[data-nf-btn="solid-neutral"]:not(:disabled) i {
+  color: var(--nf-cta-ink, #f5c044) !important;
+}
+
+[data-nf-btn="solid"]:not(:disabled) svg [stroke]:not([stroke="none"]),
+[data-nf-btn="solid-neutral"]:not(:disabled) svg [stroke]:not([stroke="none"]) {
+  stroke: currentColor !important;
+}
+
+[data-nf-btn="solid"][data-nf-size="md"]:not(:disabled),
+[data-nf-btn="solid-neutral"][data-nf-size="md"]:not(:disabled),
+[data-nf-btn="solid"][data-nf-size="lg"]:not(:disabled),
+[data-nf-btn="solid-neutral"][data-nf-size="lg"]:not(:disabled) {
+  min-height: 36px;
+  padding: 7px 16px !important;
+  font-size: 13px !important;
 }
 
 [data-nf-btn="solid"]:not(:disabled):hover,
 [data-nf-btn="solid-neutral"]:not(:disabled):hover {
-  transform: translateY(-1px);
-  filter: brightness(1.06);
-  box-shadow: 0 2px 4px rgba(15, 23, 42, .14), 0 10px 20px -10px rgba(15, 23, 42, .5),
-    inset 0 1px 0 rgba(255, 255, 255, .2) !important;
+  border-color: var(--nf-cta-bg-hover, #24365e) !important;
+  background: var(--nf-cta-bg-hover, #24365e) !important;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, .45) !important;
 }
 
 [data-nf-btn="solid"]:not(:disabled):active,
 [data-nf-btn="solid-neutral"]:not(:disabled):active {
-  transform: translateY(0);
-  filter: brightness(.97);
+  transform: translateY(1px);
+}
+
+/* red (delete / remove) buttons keep their warning colour */
+[data-nf-btn="danger"]:not(:disabled) {
+  border: 1px solid #dc2626 !important;
+  background: #dc2626 !important;
+  background-image: none !important;
+  color: #fff !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .16) !important;
+}
+
+[data-nf-btn="danger"]:not(:disabled):hover {
+  border-color: #b91c1c !important;
+  background: #b91c1c !important;
 }
 
 /* light grey filled buttons become a soft neutral chip */

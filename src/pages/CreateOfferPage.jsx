@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
+import { FaRegCirclePlay, FaRegTrashCan } from "react-icons/fa6";
+import { browserCountryNames } from "../data/countries";
 import { useNavigate } from "react-router-dom";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -897,15 +899,27 @@ export default function CreateOfferPage({ editOfferId = null }) {
 
         const rates = await response.json();
         const currencyNames = new Intl.DisplayNames(["en"], { type: "currency" });
-        const codes = [...new Set(["USD", ...rates.map((rate) => rate.quote)])].sort();
-        setCurrencies(codes.map((code) => ({
-          code,
-          name: currencyNames.of(code) || code,
-        })));
+        // the rates list also has crypto tokens (AAVE, ADA …); keep 3-letter currency codes only,
+        // a longer code makes the name lookup throw
+        const codes = [...new Set(["USD", ...rates.map((rate) => rate.quote)])]
+          .filter((code) => /^[A-Z]{3}$/.test(code))
+          .filter((code) => !Intl.supportedValuesOf || Intl.supportedValuesOf("currency").includes(code))
+          .sort();
+        setCurrencies(codes.map((code) => {
+          let name = code;
+          try { name = currencyNames.of(code) || code; } catch { /* keep the code */ }
+          return { code, name };
+        }));
       } catch (error) {
         if (error.name !== "AbortError") {
-          setCurrencies([]);
-          setCurrenciesError("Unable to load currencies");
+          // fall back to the browser's own currency list
+          try {
+            const currencyNames = new Intl.DisplayNames(["en"], { type: "currency" });
+            setCurrencies(Intl.supportedValuesOf("currency").map((code) => ({ code, name: currencyNames.of(code) || code })));
+          } catch {
+            setCurrencies([]);
+            setCurrenciesError("Unable to load currencies");
+          }
         }
       } finally {
         if (!controller.signal.aborted) setCurrenciesLoading(false);
@@ -1460,7 +1474,10 @@ export default function CreateOfferPage({ editOfferId = null }) {
         if (names.length) setCountryOptions([...new Set(names)]);
       } catch (error) {
         // Keep the built-in country options available if the public API is unavailable.
-        if (error.name !== "AbortError") setCountryOptions(targetingOptions.Country);
+        if (error.name !== "AbortError") {
+          const browserNames = browserCountryNames();
+          setCountryOptions(browserNames.length ? browserNames : targetingOptions.Country);
+        }
       } finally {
         if (!controller.signal.aborted) setCountriesLoading(false);
       }
@@ -5271,8 +5288,11 @@ export default function CreateOfferPage({ editOfferId = null }) {
 
                         <div className="target-rule-conditions">
                           {rule.conditions.map((condition, index) => (
-                            <div className="target-rule-condition" key={`${condition.type}-${index}`}>
-                              <label>{condition.type}</label>
+                            <div className="target-rule-condition" key={`condition-${index}`}>
+                              {/* the condition type can be changed, so rows added with "Add More" are not stuck on Country */}
+                              <select className="target-rule-type-select" value={condition.type} onChange={(event) => updateTargetingCondition(rule.id, index, { type: event.target.value, value: "" })} aria-label="Condition type">
+                                {targetingConditionTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+                              </select>
                               <select value={condition.operator} onChange={(event) => updateTargetingCondition(rule.id, index, { operator: event.target.value })}><option value="equal">is equal</option><option value="notEqual">is not equal</option></select>
                               <select className="target-rule-value-select" value={condition.value} onChange={(event) => updateTargetingCondition(rule.id, index, { value: event.target.value })} aria-label={`Select ${condition.type}`} disabled={condition.type === "Country" && countriesLoading}>
                                 <option value="">{condition.type === "Country" && countriesLoading ? "Loading countries..." : `Select ${condition.type}`}</option>
@@ -5478,7 +5498,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
           <div className="modal-content category-manager-modal" onClick={(e) => e.stopPropagation()}>
             <div className="category-manager-header">
               <h3>☰ <span>Offer Categories</span></h3>
-              <button style={{marginLeft:"659px",marginTop:"-40px"}} type="button" onClick={() => setShowCategoryModal(false)} aria-label="Close categories">×</button>
+              <button type="button" onClick={() => setShowCategoryModal(false)} aria-label="Close categories">×</button>
             </div>
             <div className="category-manager-table" role="region" aria-label="Offer categories">
               <div className="category-manager-table-head"><span>Category</span><span>Action</span></div>
@@ -5486,7 +5506,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
               {!categoriesLoading && categories.map((category) => (
                 <div className="category-manager-row" key={category.id}>
                   <input value={category.offerCategoryName} onChange={(event) => updateExistingCategory(category.id, event.target.value)} aria-label={`Category ${category.offerCategoryName}`} />
-                  <button type="button" className="category-delete-button" onClick={() => deleteCategory(category)} aria-label={`Delete ${category.offerCategoryName}`}>▣</button>
+                  <button type="button" className="category-delete-button" onClick={() => deleteCategory(category)} aria-label={`Delete ${category.offerCategoryName}`} title="Delete"><FaRegTrashCan aria-hidden="true" /></button>
                 </div>
               ))}
               {!categoriesLoading && !categories.length && <p className="category-manager-message">No categories found.</p>}
@@ -5499,7 +5519,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
             </div>
             {(categoriesError || categoryActionError) && <p className="category-manager-error">{categoryActionError || categoriesError}</p>}
             <div className="category-manager-actions">
-              <button type="button" style={{width:"77px"}} className="category-submit-button" disabled={categorySaving} onClick={saveNewCategories}>{categorySaving ? "Saving…" : "◉ Submit"}</button>
+              <button type="button" className="category-submit-button" disabled={categorySaving} onClick={saveNewCategories}>{categorySaving ? "Saving…" : <><FaRegCirclePlay aria-hidden="true" /> Submit</>}</button>
             </div>
           </div>
         </div>

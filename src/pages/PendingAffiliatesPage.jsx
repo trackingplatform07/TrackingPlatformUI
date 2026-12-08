@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { FiColumns, FiFilter } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
@@ -59,7 +60,7 @@ export default function PendingAffiliatesPage() {
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
 
-  const [statusFilter, setStatusFilter] = useState("Pending");
+  const [statusFilter, setStatusFilter] = useState("");
   const [countryFilter, setCountryFilter] = useState("");
   const [managerFilter, setManagerFilter] = useState("");
   const [search, setSearch] = useState("");
@@ -68,6 +69,8 @@ export default function PendingAffiliatesPage() {
 
   // one panel (funnel icon) holds the filters and the column show / hide
   const [showFilters, setShowFilters] = useState(false);
+  // the panel shows either the Filters or the Columns section
+  const [panelMode, setPanelMode] = useState("filters");
   const [visibleColumns, setVisibleColumns] = useState(DEFAULT_COLUMNS);
   const [openRowIndex, setOpenRowIndex] = useState(null);
 
@@ -159,7 +162,7 @@ export default function PendingAffiliatesPage() {
   }, [statusFilter, countryFilter, managerFilter, search, itemsPerPage]);
 
   const resetFilters = () => {
-    setStatusFilter("Pending");
+    setStatusFilter("");
     setCountryFilter("");
     setManagerFilter("");
   };
@@ -232,16 +235,21 @@ export default function PendingAffiliatesPage() {
               </select>
               <button
                 type="button"
-                className={`paff-filter-btn ${activeFilterCount || hiddenColumnCount ? "is-active" : ""}`}
-                title="Filters & Columns"
-                aria-label="Filters & Columns"
-                aria-expanded={showFilters}
-                onClick={() => setShowFilters(true)}
+                className={`nf-panel-btn ${activeFilterCount ? "is-active" : ""}`}
+                aria-expanded={showFilters && panelMode === "filters"}
+                onClick={() => { setPanelMode("filters"); setShowFilters(true); }}
               >
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M3 5H21L14 13V19L10 21V13L3 5Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                <FiFilter aria-hidden="true" /> Filters
                 {activeFilterCount > 0 && <span className="nf-filter-count">{activeFilterCount}</span>}
+              </button>
+              <button
+                type="button"
+                className={`nf-panel-btn ${hiddenColumnCount ? "is-active" : ""}`}
+                aria-expanded={showFilters && panelMode === "columns"}
+                onClick={() => { setPanelMode("columns"); setShowFilters(true); }}
+              >
+                <FiColumns aria-hidden="true" /> Columns
+                {hiddenColumnCount > 0 && <span className="nf-filter-count">{hiddenColumnCount}</span>}
               </button>
               <button type="button" className="btn primary small" onClick={() => setShowAddModal(true)}>+ Add Affiliate</button>
             </div>
@@ -352,19 +360,16 @@ export default function PendingAffiliatesPage() {
 
       {showFilters && (
         <div className="nf-filter-overlay" onClick={() => setShowFilters(false)}>
-          <aside className="nf-filter-panel" role="dialog" aria-label="Affiliate filters and columns" onClick={(e) => e.stopPropagation()}>
+          <aside className="nf-filter-panel" role="dialog" aria-label={panelMode === "columns" ? "Affiliate columns" : "Affiliate filters"} onClick={(e) => e.stopPropagation()}>
             <header className="nf-filter-head">
               <h3>
-                <svg viewBox="0 0 24 24" fill="none" width="14" aria-hidden="true">
-                  <path d="M3 5H21L14 13V19L10 21V13L3 5Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-                </svg>
-                Filters &amp; Columns
+                {panelMode === "columns" ? <><FiColumns aria-hidden="true" /> Columns</> : <><FiFilter aria-hidden="true" /> Filters</>}
               </h3>
               <button type="button" className="nf-filter-close" onClick={() => setShowFilters(false)} aria-label="Close filters">×</button>
             </header>
 
             <div className="nf-filter-body">
-              <div className="nf-filter-section-title">Filters</div>
+              {panelMode === "filters" && <>
               <label>Status
                 <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
                   <option value="">All Statuses</option>
@@ -386,6 +391,9 @@ export default function PendingAffiliatesPage() {
                 </select>
               </label>
 
+              </>}
+
+              {panelMode === "columns" && <>
               <div className="nf-filter-section-title">
                 Columns ({Object.keys(DEFAULT_COLUMNS).length - hiddenColumnCount} of {Object.keys(DEFAULT_COLUMNS).length})
                 <button type="button" onClick={() => setVisibleColumns(DEFAULT_COLUMNS)}>Show all</button>
@@ -398,10 +406,11 @@ export default function PendingAffiliatesPage() {
                   </label>
                 ))}
               </div>
+              </>}
             </div>
 
             <footer className="nf-filter-foot">
-              <button type="button" className="nf-filter-reset" onClick={resetFilters}>Reset</button>
+              <button type="button" className="nf-filter-reset" onClick={panelMode === "columns" ? () => setVisibleColumns(DEFAULT_COLUMNS) : resetFilters}>Reset</button>
               <button type="button" className="nf-filter-apply" onClick={() => setShowFilters(false)}>Done</button>
             </footer>
           </aside>

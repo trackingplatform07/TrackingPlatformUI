@@ -1,9 +1,23 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { FiCalendar, FiChevronDown, FiColumns, FiFilter, FiPlay, FiSettings } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import "../css/ReportsPage.css";
 import "../css/ConversionLogsPage.css";
+
+const pad = (number) => String(number).padStart(2, "0");
+const localDate = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+const days = (start, end = start) => ({ start: localDate(start), end: localDate(end) });
+
+// quick ranges for the date picker
+const DATE_PRESETS = [
+  { label: "Today", range: () => days(new Date()) },
+  { label: "Yesterday", range: () => { const d = new Date(); d.setDate(d.getDate() - 1); return days(d); } },
+  { label: "Last 7 Days", range: () => { const d = new Date(); d.setDate(d.getDate() - 6); return days(d, new Date()); } },
+  { label: "This Month", range: () => { const n = new Date(); return days(new Date(n.getFullYear(), n.getMonth(), 1), new Date(n.getFullYear(), n.getMonth() + 1, 0)); } },
+  { label: "Last Month", range: () => { const n = new Date(); return days(new Date(n.getFullYear(), n.getMonth() - 1, 1), new Date(n.getFullYear(), n.getMonth(), 0)); } },
+];
 
 const CONVERSION_LOG_COLUMNS = [
   "Select", "TID", "Total", "Type",
@@ -38,11 +52,26 @@ export default function ConversionLogsPage() {
   const [offers, setOffers] = useState([]);
   const [offersLoading, setOffersLoading] = useState(true);
   const [conversionLogsOfferId, setConversionLogsOfferId] = useState("");
-  const [dateStart, setDateStart] = useState(() => new Date().toISOString().slice(0, 10));
-  const [dateEnd, setDateEnd] = useState(() => new Date().toISOString().slice(0, 10));
+  const [dateStart, setDateStart] = useState(() => localDate(new Date()));
+  const [dateEnd, setDateEnd] = useState(() => localDate(new Date()));
   const [showEntries, setShowEntries] = useState(10);
+  const [showGrossSummary, setShowGrossSummary] = useState(false);
+  const [periodOpen, setPeriodOpen] = useState(false);
+  const periodRef = useRef(null);
+
+  // close the date picker on an outside click
+  useEffect(() => {
+    if (!periodOpen) return undefined;
+    const close = (event) => { if (periodRef.current && !periodRef.current.contains(event.target)) setPeriodOpen(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [periodOpen]);
 
   const [showFiltersPanel, setShowFiltersPanel] = useState(false);
+
+  // the drawer shows either the Filters or the Columns section
+
+  const [panelMode, setPanelMode] = useState("filters");
   const [filtersSectionOpen, setFiltersSectionOpen] = useState(true);
   const [columnsSectionOpen, setColumnsSectionOpen] = useState(false);
   const [columnSearch, setColumnSearch] = useState("");
@@ -251,7 +280,6 @@ export default function ConversionLogsPage() {
 
   const visibleColumns = CONVERSION_LOG_COLUMNS.filter(columnMatchesSearch);
 
-  const selectedOffer = offers.find((offer) => String(offer.id) === String(conversionLogsOfferId));
 
   return (
     <div className="of-layout">
@@ -264,49 +292,82 @@ export default function ConversionLogsPage() {
 
         <main className="conversion-logs-page">
           <section className="conversion-logs-page-card">
-            <div className="postback-logs-header conversion-logs-header">
-              <h2><span aria-hidden="true">📄</span> Conversion Logs</h2>
+            {/* toolbar: Gross Conversions summary switch, period, page size, Filters, Columns, Submit, Action */}
+            <div className="clg-toolbar">
+              <label className="clg-switch">
+                <input type="checkbox" checked={showGrossSummary} onChange={(event) => setShowGrossSummary(event.target.checked)} />
+                <span className="clg-switch-track" aria-hidden="true" />
+                Gross Conversions
+              </label>
 
-              <div className="conversion-logs-summary">
-                <span className="reports-templates-label"><span aria-hidden="true">🏷</span> Summary :</span>
-                <span className="reports-template-tag active">GrossConversions</span>
+              <span className="clg-spacer" />
+
+              <div className="clg-period" ref={periodRef}>
+                <button type="button" className="clg-period-btn" onClick={() => setPeriodOpen((open) => !open)} aria-expanded={periodOpen}>
+                  <FiCalendar aria-hidden="true" />
+                  <span>{dateStart || "—"}</span>
+                  <span className="clg-period-dash">–</span>
+                  <span>{dateEnd || "—"}</span>
+                </button>
+                {periodOpen && (
+                  <div className="clg-period-menu">
+                    <div className="clg-period-presets">
+                      {DATE_PRESETS.map((preset) => (
+                        <button
+                          type="button"
+                          key={preset.label}
+                          onClick={() => {
+                            const { start, end } = preset.range();
+                            setDateStart(start);
+                            setDateEnd(end);
+                          }}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                    <label>From
+                      <input type="date" value={dateStart} onChange={(event) => setDateStart(event.target.value)} />
+                    </label>
+                    <label>To
+                      <input type="date" value={dateEnd} onChange={(event) => setDateEnd(event.target.value)} />
+                    </label>
+                    <div className="clg-period-foot">
+                      <button type="button" className="clg-period-done" onClick={() => setPeriodOpen(false)}>Done</button>
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div className="postback-logs-filters">
-                <div className="postback-logs-offer-chip">
-                  <span className="reports-templates-label conversion-logs-offer-label"><span aria-hidden="true">⊕</span> Offer</span>
-                  {conversionLogsOfferId ? (
-                    <span className="ctit-chip">
-                      {selectedOffer ? `${selectedOffer.id} ~ ${selectedOffer.offerName}` : conversionLogsOfferId}
-                      <button type="button" onClick={() => setConversionLogsOfferId("")} aria-label="Clear offer">×</button>
-                    </span>
-                  ) : (
-                    <select value="" onChange={(event) => setConversionLogsOfferId(event.target.value)} disabled={offersLoading}>
-                      <option value="">{offersLoading ? "Loading offers…" : "Select Offer"}</option>
-                      {offers.map((offer) => <option key={offer.id} value={offer.id}>{offer.id} ~ {offer.offerName}</option>)}
-                    </select>
-                  )}
-                </div>
-                <div className="postback-logs-date-range">
-                  <input type="date" value={dateStart} onChange={(event) => setDateStart(event.target.value)} />
-                  <span>-</span>
-                  <input type="date" value={dateEnd} onChange={(event) => setDateEnd(event.target.value)} />
-                </div>
-                <label className="postback-logs-show">
-                  Show
-                  <input type="number" min="1" value={showEntries} onChange={(event) => setShowEntries(event.target.value)} />
-                  entries
-                </label>
-                <button type="button" className="events-dark-btn" onClick={submitConversionLogs} disabled={logsLoading}><span aria-hidden="true">🕐</span> {logsLoading ? "Loading…" : "Submit"}</button>
-                <button type="button" className="postback-logs-filter-btn" onClick={() => setShowFiltersPanel(true)} aria-label="Filters and columns">▽</button>
-              </div>
-            </div>
+              <label className="clg-pagesize">
+                <select value={showEntries} onChange={(event) => setShowEntries(Number(event.target.value))} aria-label="Rows per page">
+                  {[10, 20, 50, 100].map((size) => <option key={size} value={size}>{size}</option>)}
+                </select>
+                <span>/ page</span>
+              </label>
 
-            <div className="conversion-logs-action-row">
-              <button type="button" className="conversion-logs-action-btn" onClick={() => alert("Actions are not connected yet.")}>
-                <span aria-hidden="true">🏷</span> Action <span aria-hidden="true">▾</span>
+              <button type="button" className="nf-panel-btn" onClick={() => { setPanelMode("filters"); setFiltersSectionOpen(true); setShowFiltersPanel(true); }}>
+                <FiFilter aria-hidden="true" /> Filters
+                {conversionLogsOfferId && <span className="nf-filter-count">1</span>}
+              </button>
+              <button type="button" className="nf-panel-btn" onClick={() => { setPanelMode("columns"); setColumnsSectionOpen(true); setShowFiltersPanel(true); }}>
+                <FiColumns aria-hidden="true" /> Columns
+              </button>
+              <button type="button" className="events-dark-btn clg-submit" onClick={submitConversionLogs} disabled={logsLoading}>
+                <FiPlay aria-hidden="true" /> {logsLoading ? "Loading…" : "Submit"}
+              </button>
+              <button type="button" className="nf-panel-btn clg-action" onClick={() => alert("Actions are not connected yet.")}>
+                <FiSettings aria-hidden="true" /> Action <FiChevronDown aria-hidden="true" />
               </button>
             </div>
+
+            {showGrossSummary && (
+              <div className="clg-summary">
+                <span>Gross Conversions</span>
+                <strong>{logsSubmitted ? logRows.length.toLocaleString("en-US") : "—"}</strong>
+                {!logsSubmitted && <small>Click Submit to load the period.</small>}
+              </div>
+            )}
 
             <div className="events-table-wrap">
               <table className="events-table automation-table">
@@ -353,19 +414,28 @@ export default function ConversionLogsPage() {
 
       {showFiltersPanel && (
         <div className="filters-panel-overlay" onClick={() => setShowFiltersPanel(false)}>
-          <div className="filters-panel" onClick={(event) => event.stopPropagation()}>
+          <div className="filters-panel" data-panel-mode={panelMode} onClick={(event) => event.stopPropagation()}>
             <header className="filters-panel-header">
-              <h2><span aria-hidden="true">▽</span> Filters &amp; Columns</h2>
+              <h2>{panelMode === "columns" ? <><FiColumns aria-hidden="true" /> Columns</> : <><FiFilter aria-hidden="true" /> Filters</>}</h2>
               <button type="button" onClick={() => setShowFiltersPanel(false)} aria-label="Close">×</button>
             </header>
 
             <div className="filters-panel-body">
+              {panelMode === "filters" && <>
               <button type="button" className="filters-panel-section-toggle" onClick={() => setFiltersSectionOpen((value) => !value)}>
                 <span aria-hidden="true">{filtersSectionOpen ? "⌄" : "›"}</span> Filters
               </button>
 
               {filtersSectionOpen && (
                 <div className="conversion-filters-grid">
+                  {/* moved here from the page header */}
+                  <div className="conversion-filter-field">
+                    <label>Offer</label>
+                    <select value={conversionLogsOfferId} onChange={(event) => setConversionLogsOfferId(event.target.value)} disabled={offersLoading}>
+                      <option value="">{offersLoading ? "Loading offers…" : "All offers"}</option>
+                      {offers.map((offer) => <option key={offer.id} value={offer.id}>{offer.id} ~ {offer.offerName}</option>)}
+                    </select>
+                  </div>
                   <div className="conversion-filter-field">
                     <label>Sub Offer</label>
                     <select value={filterSubOffer} onChange={(event) => setFilterSubOffer(event.target.value)} disabled={offersLoading}>
@@ -434,7 +504,9 @@ export default function ConversionLogsPage() {
                   </div>
                 </div>
               )}
+              </>}
 
+              {panelMode === "columns" && <>
               <button type="button" className="filters-panel-section-toggle" onClick={() => setColumnsSectionOpen((value) => !value)}>
                 <span aria-hidden="true">{columnsSectionOpen ? "⌄" : "›"}</span> Columns
               </button>
@@ -468,6 +540,7 @@ export default function ConversionLogsPage() {
                   </div>
                 </div>
               )}
+              </>}
             </div>
 
             <div className="filters-panel-footer">

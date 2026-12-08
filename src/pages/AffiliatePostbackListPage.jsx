@@ -19,7 +19,6 @@ export default function AffiliatePostbackListPage() {
 
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [affiliatesList, setAffiliatesList] = useState([]);
 
   const [showFilters, setShowFilters] = useState(false);
   const [selectedAffiliate, setSelectedAffiliate] = useState("");
@@ -29,6 +28,7 @@ export default function AffiliatePostbackListPage() {
   const [showGlobalModal, setShowGlobalModal] = useState(false);
   const [showOfferModal, setShowOfferModal] = useState(false);
   const [editingPostback, setEditingPostback] = useState(null);
+  const [togglingIds, setTogglingIds] = useState([]);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(20);
@@ -40,9 +40,10 @@ export default function AffiliatePostbackListPage() {
     return { accept: "*/*", Authorization: token ? `Bearer ${token}` : "" };
   };
 
-  const loadPostbacks = async () => {
+  // `quiet` refreshes the rows without the loading spinner (used after a status toggle)
+  const loadPostbacks = async ({ quiet = false } = {}) => {
     try {
-      setLoading(true);
+      if (!quiet) setLoading(true);
       const response = await fetch(POSTBACK_API, { headers: authHeaders() });
       if (!response.ok) throw new Error("Unable to load postbacks");
       const apiData = await response.json();
@@ -65,24 +66,14 @@ export default function AffiliatePostbackListPage() {
         }))
       );
     } catch {
-      setData([]);
+      if (!quiet) setData([]);
     } finally {
       setLoading(false);
     }
   };
 
-  const loadAffiliates = async () => {
-    try {
-      const response = await fetch(AFFILIATES_API, { headers: authHeaders() });
-      if (response.ok) setAffiliatesList(await response.json());
-    } catch {
-      setAffiliatesList([]);
-    }
-  };
-
   useEffect(() => {
     loadPostbacks();
-    loadAffiliates();
   }, []);
 
   useEffect(() => {
@@ -93,8 +84,18 @@ export default function AffiliatePostbackListPage() {
     return () => window.removeEventListener("click", close);
   }, []);
 
+  const setRowStatus = (id, rawStatus) => setData((rows) => rows.map((item) => (
+    item.id === id
+      ? { ...item, rawStatus, status: rawStatus === "active" ? "Approved" : rawStatus === "rejected" ? "Rejected" : "Pending" }
+      : item
+  )));
+
   const toggleActive = async (row) => {
+    if (togglingIds.includes(row.id)) return;
     const nextStatus = row.rawStatus === "active" ? "inactive" : "active";
+    // the switch moves on the first click; it goes back if saving fails
+    setRowStatus(row.id, nextStatus);
+    setTogglingIds((ids) => [...ids, row.id]);
     try {
       const response = await fetch(`${POSTBACK_API}/status`, {
         method: "PATCH",
@@ -102,9 +103,12 @@ export default function AffiliatePostbackListPage() {
         body: JSON.stringify({ id: row.id, status: nextStatus }),
       });
       if (!response.ok) throw new Error("Unable to update status");
-      await loadPostbacks();
+      await loadPostbacks({ quiet: true });
     } catch {
+      setRowStatus(row.id, row.rawStatus);
       alert("Unable to update the postback's status. Please check the API and try again.");
+    } finally {
+      setTogglingIds((ids) => ids.filter((id) => id !== row.id));
     }
   };
 
@@ -127,6 +131,11 @@ export default function AffiliatePostbackListPage() {
     closeModals();
     loadPostbacks();
   };
+
+  const filterAffiliates = [...new Map(data.map((row) => [String(row.affiliateId), {
+    id: String(row.affiliateId),
+    label: row.affiliateLabel.replace(/\s+/g, " "),
+  }])).values()].sort((a, b) => Number(a.id) - Number(b.id));
 
   const filtered = data.filter((row) => {
     if (selectedAffiliate && String(row.affiliateId) !== selectedAffiliate) return false;
@@ -185,10 +194,9 @@ export default function AffiliatePostbackListPage() {
             <div className="apb-filters-panel">
               <select value={selectedAffiliate} onChange={(e) => setSelectedAffiliate(e.target.value)}>
                 <option value="">All Affiliates</option>
-                {affiliatesList.map((affiliate) => (
-                  <option key={affiliate.id} value={affiliate.id}>
-                    {affiliate.id} - {`${affiliate.firstName || ""} ${affiliate.lastName || ""}`.trim() || affiliate.email}
-                  </option>
+                {/* the affiliates that have postbacks in the list, labelled the same way as the rows */}
+                {filterAffiliates.map((affiliate) => (
+                  <option key={affiliate.id} value={affiliate.id}>{affiliate.label}</option>
                 ))}
               </select>
               <input type="text" placeholder="Search postback URL…" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -248,6 +256,7 @@ export default function AffiliatePostbackListPage() {
                         className={`apb-toggle ${row.rawStatus === "active" ? "on" : ""}`}
                         onClick={() => toggleActive(row)}
                         aria-pressed={row.rawStatus === "active"}
+                        aria-busy={togglingIds.includes(row.id)}
                       >
                         <span className="apb-toggle-knob" />
                       </button>

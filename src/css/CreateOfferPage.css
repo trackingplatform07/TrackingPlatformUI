@@ -2011,8 +2011,9 @@ input:checked + .slider:before {
   gap: 9px;
 }
 
-.general-info-section + .form-section .form-group label,
-.general-info-section + .form-section + .form-section .form-group label {
+/* the field labels give way to placeholders; the Hide Payout switch is a <label> too, keep it */
+.general-info-section + .form-section .form-group label:not(.switch),
+.general-info-section + .form-section + .form-section .form-group label:not(.switch) {
   display: none;
 }
 
@@ -4671,3 +4672,26 @@ input:checked + .slider:before {
 .creatives-v2-upload-row button {
   white-space: nowrap;
 }
+
+/* Targeting rules: action selects wide enough for "No Action", a type select at the start
+   of each condition row, and one clean select style */
+.target-rule-actions-row { grid-template-columns: repeat(3, max-content); column-gap: 36px; }
+.target-rule-actions-row select,
+.target-rule-actions-row label:nth-child(2) select { width: 128px; }
+.target-rule-card select {
+  height: 34px;
+  padding: 0 30px 0 12px !important;
+  border: 1px solid var(--nf-line, #d5dde8) !important;
+  border-radius: 8px !important;
+  background-color: var(--nf-surface, #fff);
+  color: var(--nf-ink, #1b2536);
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+.target-rule-card select:focus { border-color: var(--nf-p, #2f62b3) !important; box-shadow: 0 0 0 3px rgba(47, 98, 179, .15); outline: 0; }
+.target-rule-conditions { display: grid; gap: 8px; }
+.target-rule-condition { gap: 10px; }
+.target-rule-condition select { margin-right: 0; }
+.target-rule-condition .target-rule-type-select { flex: 0 0 168px; width: 168px; font-weight: 600; }
+.target-rule-add-more { justify-self: start; width: auto !important; }
+.target-rule-footer-row select { width: 110px !important; flex: 0 0 110px; }

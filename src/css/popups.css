@@ -20,8 +20,8 @@
 [data-nf-overlay] {
   z-index: 1200 !important;
   background: rgba(15, 23, 42, .52) !important;
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   animation: nf-fade-in .16s ease-out;
 }
 
@@ -172,4 +172,121 @@
   color: var(--nf-ink, #1f2937);
   font-weight: 600;
   cursor: pointer;
+}
+
+/* ---------------------------------------------------------------------------
+   Offer Categories / Events popups (Create Offer, Offers - Live) */
+.modal-overlay .category-manager-modal {
+  display: flex;
+  flex-direction: column;
+  width: 560px;
+  max-width: calc(100vw - 32px);
+  padding: 0;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.modal-overlay .category-manager-header {
+  position: relative;
+  padding: 16px 56px 16px 22px;
+  border-bottom: 1px solid var(--nf-line, #e6ebf2);
+  background: var(--nf-surface-2, #f7f9fc);
+}
+.modal-overlay .category-manager-header h3 { align-items: center; color: var(--nf-ink, #1b2536); font-size: 16px; font-weight: 700; }
+.modal-overlay .category-manager-header h3 span { font-weight: 700; }
+.modal-overlay .category-manager-header button {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 32px !important;
+  height: 32px;
+  margin: 0 !important;
+  transform: translateY(-50%);
+  border-radius: 8px;
+  font-size: 22px;
+  line-height: 1;
+}
+.modal-overlay .category-manager-header button:hover { background: var(--nf-surface, #fff); color: var(--nf-ink, #1b2536); }
+.modal-overlay .category-manager-table {
+  max-height: min(56vh, 520px);
+  padding: 6px 22px 10px;
+  border-right: 0;
+}
+.modal-overlay .category-manager-table-head,
+.modal-overlay .category-manager-row {
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 10px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--nf-line, #eef1f5);
+}
+.modal-overlay .category-manager-table-head {
+  min-height: 34px;
+  color: var(--nf-ink-2, #5b6b7f);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.modal-overlay .category-manager-table-head span,
+.modal-overlay .category-manager-table-head span:last-child { padding-left: 0; }
+.modal-overlay .category-manager-table-head span:last-child { text-align: center; }
+.modal-overlay .category-manager-row input {
+  height: 34px;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 1px solid var(--nf-line, #d5dde8) !important;
+  border-radius: 8px !important;
+  background: var(--nf-surface, #fff);
+  font-size: 13px;
+}
+.modal-overlay .category-manager-row input:focus { outline: 0; border-color: var(--nf-p, #2f62b3) !important; box-shadow: 0 0 0 3px rgba(47, 98, 179, .15); }
+.modal-overlay .category-manager-new-row { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+.modal-overlay .category-manager-new-row input { margin: 0 !important; }
+.modal-overlay .category-delete-button,
+.modal-overlay .category-add-button {
+  display: inline-grid;
+  place-items: center;
+  justify-self: center;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  font-size: 15px;
+  box-shadow: none !important;
+}
+.modal-overlay .category-delete-button {
+  border: 1px solid #f3c7c7 !important;
+  background: #fff5f5 !important;
+  color: #dc2626 !important;
+}
+.modal-overlay .category-delete-button:hover { border-color: #dc2626 !important; background: #dc2626 !important; color: #fff !important; }
+.modal-overlay .category-add-button {
+  border: 1px solid var(--nf-cta-bg, #1b2a4a) !important;
+  background: var(--nf-cta-bg, #1b2a4a) !important;
+  color: var(--nf-cta-ink, #f5c044) !important;
+  font-weight: 700;
+}
+.modal-overlay .category-manager-message,
+.modal-overlay .category-manager-error { padding: 12px 0; font-size: 13px; }
+.modal-overlay .category-manager-error { padding: 8px 22px 0; }
+.modal-overlay .category-manager-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 22px;
+  border-top: 1px solid var(--nf-line, #e6ebf2);
+}
+.modal-overlay .category-submit-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto !important;
+  height: 36px;
+  padding: 0 18px !important;
+  border: 1px solid var(--nf-cta-bg, #1b2a4a) !important;
+  border-radius: 8px !important;
+  background: var(--nf-cta-bg, #1b2a4a) !important;
+  color: var(--nf-cta-ink, #f5c044) !important;
+  font-size: 13px !important;
+  font-weight: 600;
 }

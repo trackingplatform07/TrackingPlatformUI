@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { FiColumns } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { FaBolt, FaBullseye, FaChartBar, FaCheck, FaClock, FaDesktop, FaEdit, FaEllipsisV, FaEnvelope, FaFileImport, FaFilter, FaGift, FaGlobe, FaLink, FaList, FaLock, FaPlus, FaPlusCircle, FaRegSquare, FaSearch, FaShareAlt, FaSync, FaTags, FaTrash, FaUnlock, FaUserPlus, FaUsers } from "react-icons/fa";
+import { FaRegCirclePlay, FaRegTrashCan } from "react-icons/fa6";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import "../css/OffersLivePage.css";
@@ -552,8 +554,8 @@ export default function OffersLivePage() {
                   </select>
                   entries
                 </label>
-                <button type="button" className={`live-offers-filter ${hiddenColumnCount ? "is-active" : ""}`} title="Show / hide columns" aria-label="Show / hide columns" aria-expanded={showColumns} onClick={() => setShowColumns(true)}>
-                  <FaFilter />
+                <button type="button" className={`live-offers-filter nf-panel-btn ${hiddenColumnCount ? "is-active" : ""}`} title="Show / hide columns" aria-label="Show / hide columns" aria-expanded={showColumns} onClick={() => setShowColumns(true)}>
+                  <FiColumns aria-hidden="true" /> Columns
                   {hiddenColumnCount > 0 && <span className="nf-filter-count">{hiddenColumnCount}</span>}
                 </button>
               </div>
@@ -688,7 +690,7 @@ export default function OffersLivePage() {
         <div className="nf-filter-overlay" onClick={() => setShowColumns(false)}>
           <aside className="nf-filter-panel" role="dialog" aria-label="Live offers columns" onClick={(event) => event.stopPropagation()}>
             <header className="nf-filter-head">
-              <h3><FaFilter aria-hidden="true" /> Columns</h3>
+              <h3><FiColumns aria-hidden="true" /> Columns</h3>
               <button type="button" className="nf-filter-close" onClick={() => setShowColumns(false)} aria-label="Close columns">×</button>
             </header>
 
@@ -727,7 +729,7 @@ export default function OffersLivePage() {
               {!categoriesLoading && categories.map((category) => (
                 <div className="category-manager-row" key={category.id}>
                   <input value={category.offerCategoryName} onChange={(event) => updateExistingCategory(category.id, event.target.value)} aria-label={`Category ${category.offerCategoryName}`} />
-                  <button type="button" className="category-delete-button" onClick={() => deleteCategory(category)} aria-label={`Delete ${category.offerCategoryName}`}>▣</button>
+                  <button type="button" className="category-delete-button" onClick={() => deleteCategory(category)} aria-label={`Delete ${category.offerCategoryName}`} title="Delete"><FaRegTrashCan aria-hidden="true" /></button>
                 </div>
               ))}
               {!categoriesLoading && !categories.length && <p className="category-manager-message">No categories found.</p>}
@@ -740,7 +742,7 @@ export default function OffersLivePage() {
             </div>
             {(categoriesError || categoryActionError) && <p className="category-manager-error">{categoryActionError || categoriesError}</p>}
             <div className="category-manager-actions">
-              <button type="button" className="category-submit-button" disabled={categorySaving} onClick={saveNewCategories}>{categorySaving ? "Saving…" : "◉ Submit"}</button>
+              <button type="button" className="category-submit-button" disabled={categorySaving} onClick={saveNewCategories}>{categorySaving ? "Saving…" : <><FaRegCirclePlay aria-hidden="true" /> Submit</>}</button>
             </div>
           </div>
         </div>
@@ -774,7 +776,7 @@ export default function OffersLivePage() {
             </div>
             {(eventGoalsError || eventActionError) && <p className="category-manager-error">{eventActionError || eventGoalsError}</p>}
             <div className="category-manager-actions">
-              <button type="button" className="category-submit-button" disabled={eventSaving} onClick={saveEventGoals}>{eventSaving ? "Saving…" : "◉ Submit"}</button>
+              <button type="button" className="category-submit-button" disabled={eventSaving} onClick={saveEventGoals}>{eventSaving ? "Saving…" : <><FaRegCirclePlay aria-hidden="true" /> Submit</>}</button>
             </div>
           </div>
         </div>
