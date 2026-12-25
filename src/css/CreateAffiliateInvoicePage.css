@@ -235,3 +235,88 @@
 
 /* Fetch Reports at its own width on the right (a global button rule made it full width) */
 .cai-fetch-btn { display: flex; width: auto !important; align-self: flex-end; margin-left: auto; min-width: 150px; justify-content: center; height: 38px; padding: 0 22px; white-space: nowrap; }
+
+/* Offers dropdown (multi-select, styled like the other selects) */
+.cai-offers-dd {
+  position: relative;
+}
+
+.cai-field .cai-offers-trigger {
+  display: flex !important;
+  align-items: center;
+  width: 100% !important;
+  height: 34px;
+  margin: 0 !important;
+  padding: 0 30px 0 10px !important;
+  border: 1px solid var(--nf-line, #d7dee5) !important;
+  border-radius: 8px !important;
+  background: var(--nf-surface-2, #f7f8fa) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center !important;
+  color: var(--nf-ink, #1f2937) !important;
+  font: 13px 'Inter', Arial, sans-serif !important;
+  text-align: left;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+.cai-offers-trigger span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cai-offers-trigger.open {
+  border-color: var(--nf-cta-bg, #1b2a4a) !important;
+}
+
+.cai-offers-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--nf-line, #d7dee5);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+}
+
+.cai-offers-empty {
+  display: block;
+  padding: 8px 10px;
+  color: #9ca3af;
+  font-size: 13px;
+}
+
+.cai-field .cai-offer-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: var(--nf-ink, #1f2937);
+  font: 400 13px 'Inter', Arial, sans-serif;
+  cursor: pointer;
+}
+
+.cai-offer-option:hover {
+  background: var(--nf-surface-2, #f1f5f9);
+}
+
+.cai-offer-option.selected {
+  background: #eef2f8;
+  font-weight: 600;
+}
+
+.cai-field .cai-offer-option input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 15px !important;
+  height: 15px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  accent-color: var(--nf-cta-bg, #1b2a4a);
+  cursor: pointer;
+}

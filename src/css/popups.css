@@ -290,3 +290,54 @@
   font-size: 13px !important;
   font-weight: 600;
 }
+
+/* Offer Events/Goals popup: one 4-column grid for the header, saved events and new rows
+   (add | Event Token | Event Name | Postback) so every column lines up */
+.modal-overlay .events-manager-modal { width: 760px; }
+.modal-overlay .events-manager-table {
+  max-height: min(56vh, 520px);
+  padding: 6px 22px 10px;
+  border-right: 0;
+}
+.modal-overlay .events-manager-table-head,
+.modal-overlay .events-manager-row,
+.modal-overlay .events-manager-new-row {
+  grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) 104px;
+  gap: 10px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--nf-line, #eef1f5);
+}
+.modal-overlay .events-manager-table-head {
+  min-height: 34px;
+  color: var(--nf-ink-2, #5b6b7f);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.modal-overlay .events-manager-table-head span:first-child { grid-column: 2; padding-left: 0; }
+.modal-overlay .events-manager-table-head span:nth-child(2) { grid-column: 3; }
+.modal-overlay .events-manager-table-head span:nth-child(3) { grid-column: 4; text-align: center; }
+.modal-overlay .events-manager-row:not(.events-manager-new-row) input:first-child { grid-column: 2; margin-left: 0 !important; }
+.modal-overlay .events-manager-row input {
+  height: 34px;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 1px solid var(--nf-line, #d5dde8) !important;
+  border-radius: 8px !important;
+  background: var(--nf-surface, #fff);
+  font-size: 13px;
+}
+.modal-overlay .events-manager-row input:focus { outline: 0; border-color: var(--nf-cta-bg, #1b2a4a) !important; box-shadow: 0 0 0 3px rgba(27, 42, 74, .1); }
+.modal-overlay .events-manager-postback-btn {
+  justify-self: stretch;
+  width: auto !important;
+  height: 34px !important;
+  padding: 0 12px !important;
+  border: 1px solid var(--nf-cta-bg, #1b2a4a) !important;
+  border-radius: 8px !important;
+  background: var(--nf-cta-bg, #1b2a4a) !important;
+  color: var(--nf-cta-ink, #f5c044) !important;
+  font-size: 12px !important;
+}
+.modal-overlay .events-manager-new-row .category-add-button { grid-column: 1; }

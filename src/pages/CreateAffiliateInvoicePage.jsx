@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
@@ -51,6 +51,15 @@ export default function CreateAffiliateInvoicePage() {
   const [currency, setCurrency] = useState("");
   const [timezone, setTimezone] = useState("");
   const [offerIds, setOfferIds] = useState([]);
+  // UI only: open/close state of the Offers dropdown
+  const [offersOpen, setOffersOpen] = useState(false);
+  const offersRef = useRef(null);
+  useEffect(() => {
+    if (!offersOpen) return undefined;
+    const close = (e) => { if (offersRef.current && !offersRef.current.contains(e.target)) setOffersOpen(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [offersOpen]);
   const [periodStart, setPeriodStart] = useState(defaultPeriod.start);
   const [periodEnd, setPeriodEnd] = useState(defaultPeriod.end);
   const [itemGroup, setItemGroup] = useState("Total Amount");
@@ -197,6 +206,7 @@ export default function CreateAffiliateInvoicePage() {
 
               <div className="cai-field">
                 <label>Offers</label>
+                {/* Old inline offers box kept for reference:
                 <div className="cai-offers-box">
                   {offersList.length === 0 && <span className="cai-offers-placeholder">Select Offer</span>}
                   {offersList.map((o) => (
@@ -205,6 +215,27 @@ export default function CreateAffiliateInvoicePage() {
                       {o.id} - {o.offerName}
                     </label>
                   ))}
+                </div>
+                */}
+                <div className="cai-offers-dd" ref={offersRef}>
+                  <button type="button" className={`cai-offers-trigger${offersOpen ? " open" : ""}`} data-nf-btn="skip" onClick={() => setOffersOpen((v) => !v)}>
+                    <span className={offerIds.length ? "" : "cai-offers-placeholder"}>
+                      {offerIds.length === 0
+                        ? "Select Offer"
+                        : offersList.filter((o) => offerIds.includes(o.id)).map((o) => `${o.id} - ${o.offerName}`).join(", ")}
+                    </span>
+                  </button>
+                  {offersOpen && (
+                    <div className="cai-offers-menu">
+                      {offersList.length === 0 && <span className="cai-offers-empty">No offers found</span>}
+                      {offersList.map((o) => (
+                        <label key={o.id} className={`cai-offer-option${offerIds.includes(o.id) ? " selected" : ""}`}>
+                          <input type="checkbox" checked={offerIds.includes(o.id)} onChange={() => toggleOffer(o.id)} />
+                          <span>{o.id} - {o.offerName}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="cai-field">

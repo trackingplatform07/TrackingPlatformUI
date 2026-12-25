@@ -414,3 +414,52 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* checkboxes and radios sit right before their own label (a global rule stretched every
+   input to full width, pushing the box away from its name) */
+.postback-token-row input[type="checkbox"],
+.postback-events-checkbox input[type="checkbox"],
+.postback-type-radio input[type="radio"] {
+  flex: 0 0 16px;
+  width: 16px !important;
+  min-width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  accent-color: var(--nf-cta-bg, #1b2a4a);
+  cursor: pointer;
+}
+.postback-events-checkbox { justify-content: flex-start; width: auto; cursor: pointer; }
+.postback-type-options { gap: 8px; }
+.postback-type-radio {
+  padding: 7px 12px;
+  border: 1px solid var(--nf-line, #d5dde8);
+  border-radius: 8px;
+  background: var(--nf-surface, #fff);
+  cursor: pointer;
+}
+.postback-type-radio:has(input:checked) { border-color: var(--nf-cta-bg, #1b2a4a); background: #eef2f9; }
+
+/* token rows: [box] Name {REPLACE} */
+.postback-tokens-grid { gap: 10px 18px; }
+.postback-token-row { justify-content: flex-start; min-width: 0; cursor: pointer; }
+.postback-token-row .postback-token-placeholder {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--nf-line, #e3e8ef);
+  border-radius: 7px;
+  background: var(--nf-surface-2, #f5f7fa);
+  color: #64748b;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+}
+.postback-token-clickid { max-width: 640px; }
+.postback-type-options .postback-type-radio { display: inline-flex !important; align-items: center; gap: 7px; }
+.postback-tokens-grid .postback-token-row { display: flex !important; align-items: center; }
+
+/* 14 postback tokens: three per row, ClickID on its own row */
+.postback-tokens-grid.postback-tokens-grid-columnar { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.postback-tokens-grid .postback-token-clickid { grid-column: 1 / -1; grid-row: auto; }
+.postback-token-row input[type="checkbox"]:disabled { opacity: 1; cursor: default; }
+@media (max-width: 800px) { .postback-tokens-grid.postback-tokens-grid-columnar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

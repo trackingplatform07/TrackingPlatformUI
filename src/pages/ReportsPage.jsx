@@ -627,11 +627,13 @@ export default function ReportsPage({ mode = "live" }) {
       setReportRowsLoading(true);
       setCurrentPage(1);
       if (activeTemplate === "basic") {
-        const [offersResponse, affiliatesResponse, linkingRulesResponse, advertisersResponse] = await Promise.all([
+        const [offersResponse, affiliatesResponse, linkingRulesResponse, advertisersResponse, statsResponse] = await Promise.all([
           fetch("https://localhost:7150/api/Offers", { headers: { accept: "*/*" } }),
           fetch("https://localhost:7029/api/Affiliates", { headers: { accept: "*/*" } }),
           fetch("https://localhost:7150/api/OfferLinkingRules", { headers: { accept: "*/*" } }),
           fetch("https://localhost:7129/api/Advertisers", { headers: { accept: "*/*" } }).catch(() => null),
+          // clicks / conversions / revenue / payout recorded by the tracking links (/c, /p) in the period
+          fetch(`https://localhost:7150/api/Tracking/stats?from=${encodeURIComponent(new Date(periodStart).toISOString())}&to=${encodeURIComponent(new Date(periodEnd).toISOString())}`, { headers: { accept: "*/*" } }).catch(() => null),
         ]);
         if (!offersResponse.ok) throw new Error("Unable to load offers");
         const offersData = await offersResponse.json();
@@ -641,6 +643,16 @@ export default function ReportsPage({ mode = "live" }) {
         const affiliateItems = Array.isArray(affiliatesData) ? affiliatesData : affiliatesData.items || affiliatesData.data || [];
         const linkingRules = Array.isArray(linkingRulesData) ? linkingRulesData : linkingRulesData.items || linkingRulesData.data || [];
         const advertiserItems = toList(advertisersData);
+        const trackingStats = statsResponse?.ok ? toList(await statsResponse.json()) : [];
+        const statsFor = (offerId) => trackingStats
+          .filter((row) => String(row.offerId) === String(offerId))
+          .reduce((sum, row) => ({
+            clicks: sum.clicks + Number(row.clicks || 0),
+            uniqueClicks: sum.uniqueClicks + Number(row.uniqueClicks || 0),
+            conversions: sum.conversions + Number(row.conversions || 0),
+            revenue: sum.revenue + Number(row.revenue || 0),
+            payout: sum.payout + Number(row.payout || 0),
+          }), { clicks: 0, uniqueClicks: 0, conversions: 0, revenue: 0, payout: 0 });
         const items = (Array.isArray(offersData) ? offersData : offersData.items || offersData.data || []).filter((offer) => isWithinPeriod(offer.createdOn));
         setReportRows(items.map((offer) => {
           const rule = linkingRules.find((row) =>
@@ -668,14 +680,10 @@ export default function ReportsPage({ mode = "live" }) {
             affiliateManager: affiliate?.manager || "",
             affiliateLabel: affiliate ? `${affiliate.id} ~ ${affiliateName(affiliate)}` : (affId || "-"),
             affiliateEditPath: affiliate ? `/affiliate/${affiliate.id}` : null,
-            // tracking metrics: no tracking API yet
+            // tracking metrics from the click / postback links (impressions are not tracked yet)
             impressions: 0,
             uniqueImpressions: 0,
-            clicks: 0,
-            uniqueClicks: 0,
-            conversions: 0,
-            revenue: 0,
-            payout: 0,
+            ...statsFor(offer.id),
             currency: offer.affiliateCurrency || offer.advertiserCurrency || "-",
             status: offer.status || "-",
           };

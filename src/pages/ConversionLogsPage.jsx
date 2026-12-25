@@ -31,7 +31,8 @@ const CONVERSION_LOG_COLUMNS = [
   "AffSub5", "AffSub6", "AffSub7", "AffSub8",
   "AffSub9", "AffSub10", "AffClickID", "AdvSub1",
   "AdvSub2", "AdvSub3", "AdvSub4", "AdvSub5",
-  "AdvSub7", "Source", "DeviceID", "iosIDFA",
+  "AdvSub6", "AdvSub7", "AdvSub8", "AdvSub9", "AdvSub10",
+  "Source", "DeviceID", "iosIDFA",
   "GoogleAID", "AndroidID", "FraudDetection", "UserJourney",
   "DepositsAmount", "BetsAmount", "WinsAmount", "WithdrawalsAmount",
   "BonusesAmount", "UserID", "Status", "Note",
@@ -43,7 +44,16 @@ const DEFAULT_SELECTED_COLUMNS = [
   "Total", "AffiliateModel", "Affiliate", "AffiliatePayout",
   "Event", "AdvertiserRevenue", "Type", "ConversionTime",
   "Status", "Note",
+  "Sale", "Currency",
+  "AdvSub1", "AdvSub2", "AdvSub3", "AdvSub4", "AdvSub5", "AdvSub6", "AdvSub7", "AdvSub8", "AdvSub9", "AdvSub10",
 ];
+
+const CONVERSIONS_API = "https://localhost:7150/api/Tracking/conversions";
+
+const formatTime = (value) => (value
+  ? new Date(value.endsWith?.("Z") ? value : `${value}Z`).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+  : "-");
+const money = (value) => Number(value || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
 export default function ConversionLogsPage() {
   const navigate = useNavigate();
@@ -170,21 +180,66 @@ export default function ConversionLogsPage() {
   const advertiserName = (advertiser) =>
     [advertiser.firstName, advertiser.lastName].filter(Boolean).join(" ") || advertiser.companyName || "Unnamed Advertiser";
 
-  const isWithinPeriod = (value) => {
-    if (!value) return true;
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return true;
-    const start = dateStart ? new Date(`${dateStart}T00:00:00`) : null;
-    const end = dateEnd ? new Date(`${dateEnd}T23:59:59`) : null;
-    if (start && date < start) return false;
-    if (end && date > end) return false;
-    return true;
+  // (replaced by the from / to filter of the conversions API)
+  // const isWithinPeriod = (value) => {
+//     if (!value) return true;
+//     const date = new Date(value);
+//     if (Number.isNaN(date.getTime())) return true;
+//     const start = dateStart ? new Date(`${dateStart}T00:00:00`) : null;
+//     const end = dateEnd ? new Date(`${dateEnd}T23:59:59`) : null;
+//     if (start && date < start) return false;
+//     if (end && date > end) return false;
+//     return true;
+//   };
+
+  const visibleLogColumns = CONVERSION_LOG_COLUMNS.filter((column) => selectedColumns.has(column));
+
+  const logCell = (column, row) => {
+    const c = row.conversion || {};
+    const sub = column.match(/^AdvSub(\d+)$/);
+    if (sub) return c[`advSub${sub[1]}`] || "-";
+    const affSub = column.match(/^AffSub(\d+)$/);
+    if (affSub) return row.affSubs?.[Number(affSub[1]) - 1] || "-";
+    switch (column) {
+      case "Select": return <input type="checkbox" aria-label={`Select conversion ${row.tid}`} />;
+      case "TID": return <code className="clog-tid">{row.tid}</code>;
+      case "Total": return 1;
+      case "Type": return row.type;
+      case "OfferID": return row.offerEditPath ? <button type="button" className="reports-row-link" onClick={() => navigate(row.offerEditPath)}>{row.offerLabel}</button> : row.offerLabel;
+      case "AdvertiserID": return c.advertiserId ?? "-";
+      case "Advertiser": return row.advertiserLabel;
+      case "AffiliateID": return row.affiliateId;
+      case "Affiliate": return row.affiliateLabel;
+      case "AdvertiserModel": return row.offer?.advertiserModel ? String(row.offer.advertiserModel).toUpperCase() : "-";
+      case "AdvertiserRevenue": return row.advertiserRevenue;
+      case "AffiliateModel": return row.offer?.affiliateModel ? String(row.offer.affiliateModel).toUpperCase() : "-";
+      case "Sale": return c.sale != null ? money(c.sale) : "-";
+      case "AffiliatePayout": return row.affiliatePayout;
+      case "Currency": return c.currency || "-";
+      case "Event": return row.event;
+      case "PostbackIP": return c.ip || "-";
+      case "ClickIP": return row.clickIp || "-";
+      case "ConversionTime": return row.conversionTime;
+      case "Date": return c.createdOn ? c.createdOn.slice(0, 10) : "-";
+      case "Delay": return row.clickTime && c.createdOn ? `${Math.max(0, Math.round((new Date(`${c.createdOn}Z`) - new Date(`${row.clickTime}Z`)) / 1000))}s` : "-";
+      case "CreativeID": return row.creativeId || "-";
+      case "SubAffiliate": return row.subAffId || "-";
+      case "AffClickID": return row.affClickId || "-";
+      case "Source": return row.source || "-";
+      case "DeviceID": return row.deviceId || "-";
+      case "iosIDFA": return row.iosId || "-";
+      case "GoogleAID": return row.gaidId || "-";
+      case "AndroidID": return row.aoId || "-";
+      case "Status": return row.status;
+      case "Note": return c.note || "-";
+      default: return "-";
+    }
   };
 
   const submitConversionLogs = async () => {
     try {
       setLogsLoading(true);
-      const [offersData, advertisersData, affiliatesData, eventGoalsData, linkingRulesData] = await Promise.all([
+      const [offersData, advertisersData, affiliatesData, eventGoalsData, _linkingRulesData] = await Promise.all([
         fetch("https://localhost:7150/api/Offers", { headers: { accept: "*/*" } }).then((response) => response.ok ? response.json() : []),
         fetch("https://localhost:7129/api/Advertisers", { headers: { accept: "*/*" } }).then((response) => response.ok ? response.json() : []),
         fetch("https://localhost:7029/api/Affiliates", { headers: { accept: "*/*" } }).then((response) => response.ok ? response.json() : []),
@@ -196,7 +251,8 @@ export default function ConversionLogsPage() {
       const advertiserItems = Array.isArray(advertisersData) ? advertisersData : advertisersData.items || advertisersData.data || [];
       const affiliateItems = Array.isArray(affiliatesData) ? affiliatesData : affiliatesData.items || affiliatesData.data || [];
       const eventItems = Array.isArray(eventGoalsData) ? eventGoalsData : eventGoalsData.items || eventGoalsData.data || [];
-      const linkingRules = Array.isArray(linkingRulesData) ? linkingRulesData : linkingRulesData.items || linkingRulesData.data || [];
+      // (no longer needed: conversions come from the postback endpoint)
+      // const linkingRules = Array.isArray(linkingRulesData) ? linkingRulesData : linkingRulesData.items || linkingRulesData.data || [];
 
       setOffers(offerItems);
       setAdvertisers(advertiserItems);
@@ -205,37 +261,44 @@ export default function ConversionLogsPage() {
 
       const selectedEvent = eventItems.find((row) => String(row.id) === String(filterEvent));
 
-      const rows = offerItems
-        .filter((offer) => isWithinPeriod(offer.createdOn))
-        .filter((offer) => !conversionLogsOfferId || String(offer.id) === String(conversionLogsOfferId))
-        .filter((offer) => !filterSubOffer || String(offer.id) === String(filterSubOffer))
-        .filter((offer) => !filterAdvertiser || String(offer.advertiserId) === String(filterAdvertiser))
-        .filter((offer) => !filterStatus || String(offer.status || "").toLowerCase() === filterStatus.toLowerCase())
-        .map((offer) => {
-          const rule = linkingRules.find((row) =>
-            String(row.offerIds || "").split(",").map((value) => value.trim()).includes(String(offer.id))
-          );
-          const affId = rule ? String(rule.affiliateIds || "").split(",").map((value) => value.trim()).filter(Boolean)[0] : "";
-          const affiliate = affiliateItems.find((item) => String(item.id) === String(affId));
-          const advertiser = advertiserItems.find((item) => String(item.id) === String(offer.advertiserId));
+      // conversions recorded by the postback endpoint (/p) for the period, with their click details
+      const params = new URLSearchParams();
+      if (dateStart) params.set("from", new Date(`${dateStart}T00:00:00`).toISOString());
+      if (dateEnd) params.set("to", new Date(`${dateEnd}T23:59:59`).toISOString());
+      if (conversionLogsOfferId) params.set("offerId", conversionLogsOfferId);
+      if (filterAdvertiser) params.set("advertiserId", filterAdvertiser);
+      if (filterAffiliate) params.set("affiliateId", filterAffiliate);
+      const conversionsResponse = await fetch(`${CONVERSIONS_API}?${params}`, { headers: { accept: "*/*" } });
+      const conversionItems = conversionsResponse.ok ? await conversionsResponse.json() : [];
 
+      const rows = conversionItems
+        .filter((item) => !filterSubOffer || String(item.conversion.offerId) === String(filterSubOffer))
+        .filter((item) => !filterStatus || String(item.conversion.status || "").toLowerCase() === filterStatus.toLowerCase())
+        .filter((item) => !selectedEvent || item.conversion.event === (selectedEvent.eventName || selectedEvent.token) || item.conversion.event === selectedEvent.token)
+        .filter((item) => !filterTid.trim() || item.conversion.clickId.includes(filterTid.trim()))
+        .map((item) => {
+          const conversion = item.conversion;
+          const offer = offerItems.find((row) => String(row.id) === String(conversion.offerId));
+          const affiliate = affiliateItems.find((row) => String(row.id) === String(conversion.affiliateId));
+          const advertiser = advertiserItems.find((row) => String(row.id) === String(conversion.advertiserId));
           return {
-            id: offer.id,
-            tid: offer.id,
-            offerLabel: `${offer.id} ~ ${offer.offerName}`,
-            offerEditPath: `/offers/${offer.id}/edit`,
-            advertiserLabel: advertiser ? `${advertiser.id} ~ ${advertiserName(advertiser)}` : "-",
-            affiliateId: affiliate ? affiliate.id : (affId || "-"),
-            affiliateLabel: affiliate ? `${affiliate.id} ~ ${affiliateName(affiliate)}` : (affId || "-"),
-            type: offer.offerType || "-",
-            advertiserRevenue: `${Number(offer.advertiserPrice || 0)} ${offer.advertiserCurrency || "-"}`,
-            affiliatePayout: `${Number(offer.affiliatePrice || 0)} ${offer.affiliateCurrency || offer.advertiserCurrency || "-"}`,
-            event: selectedEvent ? (selectedEvent.eventName || selectedEvent.token) : "-",
-            conversionTime: offer.createdOn ? new Date(offer.createdOn).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "-",
-            status: offer.status || "-",
+            ...item,
+            id: conversion.id,
+            tid: conversion.clickId,
+            offerLabel: offer ? `${offer.id} ~ ${offer.offerName}` : (conversion.offerId ?? "-"),
+            offerEditPath: conversion.offerId ? `/offers/${conversion.offerId}/edit` : null,
+            offer,
+            advertiserLabel: advertiser ? `${advertiser.id} ~ ${advertiserName(advertiser)}` : (conversion.advertiserId ?? "-"),
+            affiliateId: conversion.affiliateId ?? "-",
+            affiliateLabel: affiliate ? `${affiliate.id} ~ ${affiliateName(affiliate)}` : (conversion.affiliateId ?? "-"),
+            type: conversion.postbackType || "-",
+            advertiserRevenue: `${money(conversion.revenue)} ${conversion.currency}`,
+            affiliatePayout: `${money(conversion.payout)} ${conversion.currency}`,
+            event: conversion.event || "-",
+            conversionTime: formatTime(conversion.createdOn),
+            status: conversion.status || "-",
           };
-        })
-        .filter((row) => !filterAffiliate || String(row.affiliateId) === String(filterAffiliate));
+        });
 
       setLogRows(rows);
       setLogsSubmitted(true);
@@ -373,36 +436,24 @@ export default function ConversionLogsPage() {
               <table className="events-table automation-table">
                 <thead>
                   <tr>
-                    {["Select", "TID", "Total", "Type", "OfferID", "AffiliateID", "Affiliate", "AdvertiserRevenue", "AffiliatePayout", "Event", "ConversionTime", "Status", "Note"].map((column) => (
+                    {visibleLogColumns.map((column) => (
                       <th key={column}>{column} <span aria-hidden="true" className="postback-logs-sort">↕</span></th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {logsLoading && (
-                    <tr><td colSpan="13" className="automation-empty-cell">Loading…</td></tr>
+                    <tr><td colSpan={visibleLogColumns.length || 1} className="automation-empty-cell">Loading…</td></tr>
                   )}
                   {!logsLoading && logsSubmitted && logRows.length === 0 && (
-                    <tr><td colSpan="13" className="automation-empty-cell">No data available in table</td></tr>
+                    <tr><td colSpan={visibleLogColumns.length || 1} className="automation-empty-cell">No conversions in this period</td></tr>
                   )}
                   {!logsLoading && !logsSubmitted && (
-                    <tr><td colSpan="13" className="automation-empty-cell">Click Submit to load data.</td></tr>
+                    <tr><td colSpan={visibleLogColumns.length || 1} className="automation-empty-cell">Click Submit to load data.</td></tr>
                   )}
                   {!logsLoading && logRows.slice(0, Number(showEntries) || logRows.length).map((row) => (
                     <tr key={row.id}>
-                      <td><input type="checkbox" aria-label={`Select ${row.offerLabel}`} /></td>
-                      <td>{row.tid}</td>
-                      <td>1</td>
-                      <td>{row.type}</td>
-                      <td><button type="button" className="reports-row-link" onClick={() => navigate(row.offerEditPath)}>{row.offerLabel}</button></td>
-                      <td>{row.affiliateId}</td>
-                      <td>{row.affiliateLabel}</td>
-                      <td>{row.advertiserRevenue}</td>
-                      <td>{row.affiliatePayout}</td>
-                      <td>{row.event}</td>
-                      <td>{row.conversionTime}</td>
-                      <td>{row.status}</td>
-                      <td>-</td>
+                      {visibleLogColumns.map((column) => <td key={column}>{logCell(column, row)}</td>)}
                     </tr>
                   ))}
                 </tbody>

@@ -4695,3 +4695,176 @@ input:checked + .slider:before {
 .target-rule-condition .target-rule-type-select { flex: 0 0 168px; width: 168px; font-weight: 600; }
 .target-rule-add-more { justify-self: start; width: auto !important; }
 .target-rule-footer-row select { width: 110px !important; flex: 0 0 110px; }
+
+/* required fields left empty (or an end date before the start date) */
+.create-offer-container .form-control.is-invalid,
+.create-offer-container .advertiser-picker-trigger.is-invalid {
+  border-color: #dc2626 !important;
+  background-color: #fff7f7 !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, .12) !important;
+}
+
+/* preview of the chosen logo, under the "Choose File" box */
+.offer-logo-preview {
+  display: block;
+  width: 96px;
+  height: 72px;
+  margin-top: 8px;
+  padding: 4px;
+  border: 1px solid var(--nf-line, #d5dde8);
+  border-radius: 8px;
+  background: #fff;
+  object-fit: contain;
+}
+
+/* Add / Edit Landing Page popup */
+.landing-page-modal .landing-page-modal-header { position: relative; padding-right: 40px; }
+.landing-page-modal .landing-page-close {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 32px !important;
+  height: 32px;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: translateY(-50%);
+  border-radius: 8px;
+  font-size: 22px !important;
+  line-height: 1;
+}
+.landing-page-modal .landing-page-close:hover { background: var(--nf-surface-2, #f3f6fa); color: var(--nf-ink, #1b2536); }
+.landing-page-modal input.is-invalid,
+.landing-page-modal select.is-invalid,
+.landing-page-modal textarea.is-invalid {
+  border-color: #dc2626 !important;
+  background-color: #fff7f7 !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, .12) !important;
+}
+.landing-page-modal .landing-page-modal-footer { gap: 10px; }
+.landing-page-modal .landing-page-error { margin-right: auto; color: #b91c1c; font-size: 13px; font-weight: 600; }
+.landing-page-modal .landing-page-modal-footer .landing-page-submit {
+  width: auto !important;
+  min-width: 110px;
+  height: 36px;
+  margin: 0 0 0 16px !important;
+  padding: 0 18px !important;
+  border-radius: 8px !important;
+  background: var(--nf-cta-bg, #1b2a4a) !important;
+  color: var(--nf-cta-ink, #f5c044) !important;
+  font-size: 13px !important;
+}
+
+/* targeting condition row: remove button; Add More is greyed out when every type is used */
+.target-rule-condition .target-rule-remove {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px !important;
+  height: 34px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--nf-line, #d5dde8) !important;
+  border-radius: 8px !important;
+  background: var(--nf-surface, #fff) !important;
+  box-shadow: none !important;
+  color: var(--nf-ink-2, #5b6b7f) !important;
+  font-size: 18px !important;
+  line-height: 1;
+}
+.target-rule-condition .target-rule-remove:hover { border-color: #dc2626 !important; color: #dc2626 !important; }
+.target-rule-add-more:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Offer URL: Tokens / Macros list (click inserts the token) */
+.offer-url-tokens { grid-column: 1 / -1; margin-top: 8px; }
+.create-offer-container .offer-url-tokens .offer-url-tokens-toggle {
+  width: auto !important;
+  height: auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: #1e4e9c !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+.offer-url-tokens-list {
+  display: grid;
+  max-height: 260px;
+  margin-top: 8px;
+  overflow-y: auto;
+  border: 1px solid var(--nf-line, #e3e8ef);
+  border-radius: 10px;
+  background: var(--nf-surface, #fff);
+}
+.create-offer-container .offer-url-tokens-list button {
+  display: grid !important;
+  grid-template-columns: 170px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 100% !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 7px 12px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--nf-line, #eef1f5) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--nf-ink, #1b2536) !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  text-align: left;
+}
+.create-offer-container .offer-url-tokens-list button:hover { background: var(--nf-surface-2, #f3f6fa) !important; }
+.offer-url-tokens-list code {
+  justify-self: start;
+  padding: 3px 8px;
+  border: 1px solid var(--nf-line, #d5dde8);
+  border-radius: 6px;
+  background: var(--nf-surface-2, #f5f7fa);
+  color: #1e4e9c;
+  font-size: 12px;
+}
+
+/* Affiliates step: Assigned / Rejected groups and each assigned affiliate's tracking URL */
+.affiliates-v2-hint { margin: 6px 0; color: #64748b; font-size: 13px; }
+.affiliates-v2-assigned,
+.affiliates-v2-rejected { margin: 16px 0 6px; font-size: 14px; font-weight: 700; }
+.affiliates-v2-assigned { color: #15803d; }
+.affiliates-v2-rejected { color: #b91c1c; }
+.affiliate-v2-row.affiliate-v2-row-assigned { flex-wrap: wrap; }
+.affiliate-v2-url {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--nf-line, #e3e8ef);
+  border-radius: 8px;
+  background: var(--nf-surface-2, #f5f7fa);
+}
+.affiliate-v2-url code {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  color: #1e4e9c;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.create-offer-container .affiliate-v2-url button,
+.tracking-url-modal .tracking-copy {
+  flex: 0 0 auto;
+  width: auto !important;
+  height: 30px;
+  padding: 0 12px !important;
+  border: 1px solid var(--nf-cta-bg, #1b2a4a) !important;
+  border-radius: 7px !important;
+  background: var(--nf-cta-bg, #1b2a4a) !important;
+  color: var(--nf-cta-ink, #f5c044) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+.tracking-url-modal .tracking-copy:disabled { opacity: .45; }
+.affiliate-v2-row.affiliate-v2-row-assigned { padding-bottom: 8px; }
+.affiliate-v2-row.affiliate-v2-row-assigned .affiliate-v2-url { grid-column: 1 / -1; margin: 4px 0 0; }

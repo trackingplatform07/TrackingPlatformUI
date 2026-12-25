@@ -4,17 +4,39 @@ import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import "../css/PostbackPage.css";
 
-const POSTBACK_TYPES = ["S2S", "Pixel", "iframe", "Google Tag Manager", "Web SDK", "iGaming"];
+// postback types the platform receives (/p); more types can be added back later
+const POSTBACK_TYPES = ["S2S", "Pixel", "iframe"];
+// const POSTBACK_TYPES = ["S2S", "Pixel", "iframe", "Google Tag Manager", "Web SDK", "iGaming"];
 
-const TOKEN_COLUMNS = ["AdvSub1", "AdvSub4", "Payout", "AdvSub2", "AdvSub5", "Currency", "AdvSub3", "Sale", "Event"];
+const TOKEN_COLUMNS = [
+  "AdvSub1", "AdvSub2", "AdvSub3", "AdvSub4", "AdvSub5",
+  "AdvSub6", "AdvSub7", "AdvSub8", "AdvSub9", "AdvSub10",
+  "Sale", "Payout", "Currency", "Event",
+];
+// const TOKEN_COLUMNS = ["AdvSub1", "AdvSub4", "Payout", "AdvSub2", "AdvSub5", "Currency", "AdvSub3", "Sale", "Event"];
+
+// what each postback parameter means (shown beside the token)
+const TOKEN_HINTS = {
+  Sale: "Sale amount (revenue share)",
+  Payout: "Dynamic payout",
+  Currency: "3-letter currency code",
+  Event: "Event name",
+};
+
+const TRACKING_INFO_API = "https://localhost:7150/api/Tracking/info";
 
 // query parameter each token adds to the postback link
 const TOKEN_PARAMS = {
-  AdvSub1: "adv_sub1",
-  AdvSub2: "adv_sub2",
-  AdvSub3: "adv_sub3",
-  AdvSub4: "adv_sub4",
-  AdvSub5: "adv_sub5",
+  AdvSub1: "advsub1",
+  AdvSub2: "advsub2",
+  AdvSub3: "advsub3",
+  AdvSub4: "advsub4",
+  AdvSub5: "advsub5",
+  AdvSub6: "advsub6",
+  AdvSub7: "advsub7",
+  AdvSub8: "advsub8",
+  AdvSub9: "advsub9",
+  AdvSub10: "advsub10",
   Payout: "payout",
   Currency: "currency",
   Sale: "sale",
@@ -62,7 +84,9 @@ export default function PostbackPage() {
   const [offersLoading, setOffersLoading] = useState(true);
   const [postbackOfferId, setPostbackOfferId] = useState("");
   const [postbackEventsOnly, setPostbackEventsOnly] = useState(false);
-  const [postbackType, setPostbackType] = useState("Web SDK");
+  const [postbackType, setPostbackType] = useState("S2S");
+  // network id (uid) and tracking domain for the postback link
+  const [trackingInfo, setTrackingInfo] = useState({ uid: "1", trackingDomain: "" });
   const [postbackUrlCopied, setPostbackUrlCopied] = useState(false);
   const [postbackTokens, setPostbackTokens] = useState({
     ClickID: true,
@@ -71,6 +95,11 @@ export default function PostbackPage() {
     AdvSub3: false,
     AdvSub4: true,
     AdvSub5: false,
+    AdvSub6: false,
+    AdvSub7: false,
+    AdvSub8: false,
+    AdvSub9: false,
+    AdvSub10: false,
     Sale: false,
     Payout: false,
     Currency: false,
@@ -142,19 +171,35 @@ export default function PostbackPage() {
     setPostbackSelectionMode((current) => (current === "advertiser" ? "offer" : "advertiser"));
   };
 
-  // the postback link for the chosen offer (or the global one), with the ticked tokens appended
-  const offerParam = postbackSelectionMode === "offer" && postbackOfferId ? `&o=${postbackOfferId}` : "";
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(TRACKING_INFO_API, { headers: { accept: "*/*" }, signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((info) => { if (info) setTrackingInfo({ uid: String(info.uid || "1"), trackingDomain: info.trackingDomain || "" }); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  // tracking domain from Settings, else this site's own address
+  const trackingOrigin = (() => {
+    const domain = (trackingInfo.trackingDomain || "").trim().replace(/\/+$/, "");
+    if (!domain) return window.location.origin;
+    return /^https?:\/\//i.test(domain) ? domain : `https://${domain}`;
+  })();
+
+  // global postback: no oid; offer postback: oid of the chosen offer; ticked tokens appended
+  const offerParam = postbackSelectionMode === "offer" && postbackOfferId ? `&oid=${postbackOfferId}` : "";
   const tokenParams = TOKEN_COLUMNS
     .filter((token) => postbackTokens[token])
     .map((token) => `&${TOKEN_PARAMS[token]}={REPLACE}`)
     .join("");
-  const baseUrl = `https://demo40.o18.click/p?m=4860${offerParam}&tid={REPLACE}${tokenParams}`;
+  const baseUrl = `${trackingOrigin}/p?uid=${trackingInfo.uid}${offerParam}&cid={REPLACE}${tokenParams}`;
 
   // each postback type shows the link the way it is installed
   const postbackUrl = {
     S2S: baseUrl,
-    Pixel: `<img src="${baseUrl}" width="1" height="1" alt="" />`,
-    iframe: `<iframe src="${baseUrl}" width="1" height="1" frameborder="0" scrolling="no"></iframe>`,
+    Pixel: `<img src="${baseUrl}&t=pixel" width="1" height="1" alt="" />`,
+    iframe: `<iframe src="${baseUrl}&t=iframe" width="1" height="1" frameborder="0" scrolling="no"></iframe>`,
     "Google Tag Manager": `<script>
   (function () {
     var pixel = new Image();
@@ -273,8 +318,8 @@ export default function PostbackPage() {
 
             <div className="postback-tokens-grid postback-tokens-grid-columnar">
               <label className="postback-token-row postback-token-clickid">
-                <input type="checkbox" checked={postbackTokens.ClickID} onChange={() => togglePostbackToken("ClickID")} />
-                ClickID
+                <input type="checkbox" checked readOnly disabled title="cid is always sent: it links the conversion to its click" />
+                ClickID (cid)
                 <select onChange={(event) => event.stopPropagation()}>
                   <option>Select Partner</option>
                 </select>
@@ -284,7 +329,7 @@ export default function PostbackPage() {
                 <label className="postback-token-row" key={token}>
                   <input type="checkbox" checked={postbackTokens[token]} onChange={() => togglePostbackToken(token)} />
                   {token}
-                  <span className="postback-token-placeholder">{"{REPLACE}"}</span>
+                  <span className="postback-token-placeholder" title={TOKEN_HINTS[token] || `Advertiser sub ID ${token.replace("AdvSub", "")}`}>{"{REPLACE}"}</span>
                 </label>
               ))}
             </div>

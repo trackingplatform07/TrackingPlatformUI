@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useMemo } from "react";
 import { FaRegCirclePlay, FaRegTrashCan } from "react-icons/fa6";
 import { browserCountryNames } from "../data/countries";
 import { useNavigate } from "react-router-dom";
@@ -55,6 +55,53 @@ const targetingOptions = {
 };
 
 const targetingConditionTypes = Object.keys(targetingOptions);
+
+// Affiliate tracking URL tokens: label in the popup -> query parameter of the click link (/c)
+const TRACKING_URL_TOKENS = [
+  ["aff_click_id", "aff_click_id"],
+  ["sub_aff_id", "sub_affid"],
+  ...Array.from({ length: 10 }, (_, index) => [`aff_sub${index + 1}`, `affsub${index + 1}`]),
+  ["source", "source"],
+  ["deviceid", "deviceid"],
+  ["googleaid", "gaidid"],
+  ["androidid", "aoid"],
+  ["iosidfa", "iosid"],
+  ["creativeid", "creativeid"],
+  ["DeepLink", "deep_link"],
+];
+
+const TRACKING_INFO_API = "https://localhost:7150/api/Tracking/info";
+const OFFER_AFFILIATES_API = "https://localhost:7150/api/Tracking/offer-affiliates";
+
+// Tokens / macros the click link (/c) fills into the advertiser (offer) URL
+const ADVERTISER_URL_TOKENS = [
+  ["{cid}", "Unique transaction ID from the platform"],
+  ["{affid}", "Affiliate / publisher account ID"],
+  ["{pid}", "Affiliate / publisher account ID (same as {affid})"],
+  ["{advid}", "Advertiser account ID"],
+  ["{sub_affid}", "Sub affiliate / publisher ID"],
+  ...Array.from({ length: 10 }, (_, index) => [`{affsub${index + 1}}`, `Affiliate data ${index + 1}`]),
+  ["{aff_click_id}", "Affiliate click ID"],
+  ["{deep_link}", "Deep link"],
+  ["{creativeid}", "Creative ID"],
+  ["{ip}", "Session IPv4 or IPv6"],
+  ["{oid}", "Offer ID"],
+  ["{offername}", "Offer name (URL-safe)"],
+  ["{useragent}", "URL-encoded user agent"],
+  ["{rawuseragent}", "Raw user agent (not recommended)"],
+  ["{country}", "Country of the click"],
+  ["{timestamp}", "UTC timestamp, e.g. 1991-04-20 00:00:00"],
+  ["{deviceid}", "Device ID from the affiliate"],
+  ["{source}", "Traffic source from the affiliate"],
+  ["{gaidid}", "Google AID from the affiliate"],
+  ["{aoid}", "Android ID from the affiliate"],
+  ["{iosid}", "iOS IDFA from the affiliate"],
+  ["{os}", "Operating system"],
+  ["{osver}", "Operating system version"],
+  ["{random}", "11-character alphanumeric, new on every click"],
+  ["{random1}", "5 digits"],
+  ["{random2}", "5 letters"],
+];
 
 // The Edit Offer tab bar mirrors the full offer navigation used elsewhere in the
 // platform. The first five tabs reuse the exact same step content as CreateOfferPage;
@@ -665,11 +712,21 @@ export default function CreateOfferPage({ editOfferId = null }) {
   const [advertiserSearch, setAdvertiserSearch] = useState("");
   const [advertisersLoading, setAdvertisersLoading] = useState(true);
   const [advertisersError, setAdvertisersError] = useState("");
-  const [offerAffiliates, setOfferAffiliates] = useState([
-    { id: 1, initials: "TI", color: "#a868f5", offer: "22009958 - test", affiliate: "565890 - test test (test)" },
-    { id: 2, initials: "NA", color: "#57528e", offer: "22009958 - test", affiliate: "311875 - New Affiliate (Affiliate)" },
-    { id: 3, initials: "TA", color: "#fb6191", offer: "22009958 - test", affiliate: "122115 - Test Affiliate 1" },
-  ]);
+  // sample rows, replaced by the offer's real affiliates (offerAssignments below)
+  // const [offerAffiliates, setOfferAffiliates] = useState([
+  //   { id: 1, initials: "TI", color: "#a868f5", offer: "22009958 - test", affiliate: "565890 - test test (test)" },
+  //   { id: 2, initials: "NA", color: "#57528e", offer: "22009958 - test", affiliate: "311875 - New Affiliate (Affiliate)" },
+  //   { id: 3, initials: "TA", color: "#fb6191", offer: "22009958 - test", affiliate: "122115 - Test Affiliate 1" },
+  // ]);
+
+  // tracking link settings and this offer's affiliate assignments
+  const [trackingInfo, setTrackingInfo] = useState({ uid: "1", trackingDomain: "" });
+  const [offerAssignments, setOfferAssignments] = useState([]);
+  const [assignmentsLoading, setAssignmentsLoading] = useState(false);
+  const [assignmentError, setAssignmentError] = useState("");
+  const [copiedTrackingKey, setCopiedTrackingKey] = useState("");
+  const [trackingTokenChecks, setTrackingTokenChecks] = useState({ aff_click_id: true, sub_aff_id: true });
+  const [trackingTokenValues, setTrackingTokenValues] = useState({ DeepLink: "http://example.com/" });
 
   const [formData, setFormData] = useState({
     // General Step 1
@@ -735,6 +792,49 @@ export default function CreateOfferPage({ editOfferId = null }) {
   const [categorySaving, setCategorySaving] = useState(false);
   const [categoryActionError, setCategoryActionError] = useState("");
   const [offerSaving, setOfferSaving] = useState(false);
+  // tracking domain from Settings, else this site's own address
+  const trackingOrigin = (() => {
+    const domain = (trackingInfo.trackingDomain || "").trim().replace(/\/+$/, "");
+    if (!domain) return window.location.origin;
+    return /^https?:\/\//i.test(domain) ? domain : `https://${domain}`;
+  })();
+
+  // affiliate click link: /c?uid=…&oid=…&affid=… plus the ticked tokens
+  const buildTrackingUrl = (offerId, affiliateId) => {
+    if (!offerId || !affiliateId) return "";
+    const tokens = TRACKING_URL_TOKENS
+      .filter(([label]) => trackingTokenChecks[label])
+      .map(([label, param]) => `&${param}=${trackingTokenValues[label] ?? "{replace_it}"}`)
+      .join("");
+    return `${trackingOrigin}/c?uid=${trackingInfo.uid}&oid=${offerId}&affid=${affiliateId}${tokens}`;
+  };
+
+  const copyTrackingUrl = async (key, url) => {
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedTrackingKey(key);
+      setTimeout(() => setCopiedTrackingKey(""), 1500);
+    } catch { /* clipboard blocked */ }
+  };
+
+  // Offer URL: Tokens / Macros list, inserting at the cursor
+  const [showUrlTokens, setShowUrlTokens] = useState(false);
+  const offerUrlRef = useRef(null);
+  const insertUrlToken = (token) => {
+    const field = offerUrlRef.current;
+    setFormData((previous) => {
+      const current = previous.offerUrl || "";
+      const start = field ? field.selectionStart ?? current.length : current.length;
+      const end = field ? field.selectionEnd ?? current.length : current.length;
+      return { ...previous, offerUrl: current.slice(0, start) + token + current.slice(end) };
+    });
+    setTimeout(() => field?.focus(), 0);
+  };
+
+  // step 1 fields that failed validation (highlighted in red)
+  const [invalidFields, setInvalidFields] = useState([]);
+  const fieldClass = (name, base = "form-control") => (invalidFields.includes(name) ? `${base} is-invalid` : base);
   const [offerSaveError, setOfferSaveError] = useState("");
   const [editingOffer, setEditingOffer] = useState(null);
 
@@ -835,7 +935,8 @@ export default function CreateOfferPage({ editOfferId = null }) {
   }, []);
 
   useEffect(() => {
-    if (!showLandingPageModal && !showTrackingUrlModal && !payoutRuleFormOpen) return;
+    // also for the Affiliates step (assign / reject affiliates)
+    if (!showLandingPageModal && !showTrackingUrlModal && !payoutRuleFormOpen && activeStep !== 5) return;
     const controller = new AbortController();
 
     const loadAffiliates = async () => {
@@ -858,7 +959,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
 
     loadAffiliates();
     return () => controller.abort();
-  }, [showLandingPageModal, showTrackingUrlModal, payoutRuleFormOpen]);
+  }, [showLandingPageModal, showTrackingUrlModal, payoutRuleFormOpen, activeStep]);
 
   useEffect(() => {
     if (!showTrackingUrlModal && !showPostbackModal && activePlaceholderTab !== "fallback" && activePlaceholderTab !== "suppression" && activePlaceholderTab !== "others") return;
@@ -986,6 +1087,69 @@ export default function CreateOfferPage({ editOfferId = null }) {
 
   const selectedTrackingOffer = offers.find((offer) => String(offer.id) === String(trackingOffer));
 
+  // the offer being created / edited (its id exists after step 1 is saved)
+  const currentOfferId = isEditMode ? editOfferId : createdOfferId;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(TRACKING_INFO_API, { headers: { accept: "*/*" }, signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((info) => { if (info) setTrackingInfo({ uid: String(info.uid || "1"), trackingDomain: info.trackingDomain || "" }); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  const loadOfferAssignments = async () => {
+    if (!currentOfferId) return;
+    try {
+      setAssignmentsLoading(true);
+      const response = await fetch(`${OFFER_AFFILIATES_API}?offerId=${currentOfferId}`, { headers: { accept: "*/*" } });
+      if (!response.ok) throw new Error("Unable to load assignments");
+      setOfferAssignments(await response.json());
+    } catch {
+      setOfferAssignments([]);
+    } finally {
+      setAssignmentsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeStep === 5) loadOfferAssignments();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeStep, currentOfferId]);
+
+  const setAffiliateAssignment = async (affiliateIds, status) => {
+    if (!currentOfferId) {
+      setAssignmentError("Save the offer (step 1) before assigning affiliates.");
+      return;
+    }
+    try {
+      setAssignmentError("");
+      const user = (() => { try { return JSON.parse(localStorage.getItem("user")); } catch { return null; } })();
+      for (const affiliateId of affiliateIds) {
+        const response = await fetch(OFFER_AFFILIATES_API, {
+          method: "POST",
+          headers: { accept: "*/*", "Content-Type": "application/json" },
+          body: JSON.stringify({ offerId: Number(currentOfferId), affiliateId: Number(affiliateId), status, modifiedBy: user?.email || "Admin" }),
+        });
+        if (!response.ok) throw new Error("Unable to save");
+      }
+      await loadOfferAssignments();
+    } catch {
+      setAssignmentError("Unable to save the affiliate assignment. Please check the API and try again.");
+    }
+  };
+
+  const assignmentStatus = (affiliateId) => offerAssignments.find((row) => String(row.affiliateId) === String(affiliateId))?.status || "";
+  const affiliateMatchesSearch = (affiliate) => {
+    const term = affiliateSearch.trim().toLowerCase();
+    return !term || `${affiliate.id} ${affiliateName(affiliate)} ${affiliate.company || ""}`.toLowerCase().includes(term);
+  };
+  const offerRowLabel = currentOfferId ? `${currentOfferId} - ${formData.offerName || "Offer"}` : "Not saved yet";
+  const unassignedAffiliates = affiliates.filter((affiliate) => !assignmentStatus(affiliate.id));
+  const assignedAffiliates = affiliates.filter((affiliate) => assignmentStatus(affiliate.id) === "Assigned");
+  const rejectedAffiliates = affiliates.filter((affiliate) => assignmentStatus(affiliate.id) === "Rejected");
+
   const selectedAdvertiser = advertisers.find((advertiser) => String(advertiser.id) === String(formData.advertiser));
   const filteredAdvertisers = advertisers.filter((advertiser) => {
     const searchText = `${advertiser.id} ${advertiserName(advertiser)} ${advertiser.companyName || ""}`.toLowerCase();
@@ -1000,11 +1164,24 @@ export default function CreateOfferPage({ editOfferId = null }) {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+    if (invalidFields.includes(name)) setInvalidFields((fields) => fields.filter((field) => field !== name));
     setFormData((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
     }));
   };
+
+  // preview of the chosen logo (a picked file, or an image URL saved with the offer)
+  const logoPreview = useMemo(() => {
+    const logo = formData.uploadLogo;
+    if (logo && typeof logo === "object") return URL.createObjectURL(logo);
+    if (typeof logo === "string" && /^(https?:|data:image\/|blob:|\/)/.test(logo)) return logo;
+    return "";
+  }, [formData.uploadLogo]);
+
+  useEffect(() => () => {
+    if (logoPreview.startsWith("blob:")) URL.revokeObjectURL(logoPreview);
+  }, [logoPreview]);
 
   const handleFileChange = (e) => {
     setFormData((prev) => ({
@@ -1487,8 +1664,13 @@ export default function CreateOfferPage({ editOfferId = null }) {
     return () => controller.abort();
   }, [activeStep, payoutRuleFormOpen, showLinkTesterModal]);
 
+  // Add Landing Page fields left empty on Submit (highlighted in red)
+  const [landingPageErrors, setLandingPageErrors] = useState([]);
+  const landingFieldClass = (field) => (landingPageErrors.includes(field) ? "is-invalid" : undefined);
+
   const updateLandingPageForm = (field, value) => {
     setLandingPageForm((current) => ({ ...current, [field]: value }));
+    if (landingPageErrors.includes(field)) setLandingPageErrors((fields) => fields.filter((item) => item !== field));
   };
 
   const updateSubLandingUrl = (index, field, value) => {
@@ -1499,7 +1681,13 @@ export default function CreateOfferPage({ editOfferId = null }) {
   };
 
   const submitLandingPage = async () => {
-    if (!landingPageForm.name.trim() || !landingPageForm.url.trim()) return;
+    const missing = [
+      !landingPageForm.name.trim() && "name",
+      !landingPageForm.url.trim() && "url",
+      (landingPageForm.weight === "" || Number.isNaN(Number(landingPageForm.weight))) && "weight",
+    ].filter(Boolean);
+    setLandingPageErrors(missing);
+    if (missing.length) return;
     try {
       setLandingPageSaving(true);
       const now = new Date().toISOString();
@@ -1650,19 +1838,30 @@ export default function CreateOfferPage({ editOfferId = null }) {
 
   const nextStep = async () => {
     if (activeStep === 1) {
-      // Validate required fields for step 1
-      if (!formData.offerName) {
-        alert("Please enter Offer Name");
+      // a save is already running (double click): do not create a second offer
+      if (offerSaving) return;
+
+      // Validate required fields for step 1 (all fields marked *)
+      const required = [
+        ["offerName", "Offer Name", !String(formData.offerName || "").trim()],
+        ["advertiser", "Advertiser", !formData.advertiser],
+        ["offerUrl", "Offer URL", !String(formData.offerUrl || "").trim()],
+        ["advertiserModel", "Advertiser pricing model", !formData.advertiserModel],
+        ["advertiserPrice", "Advertiser pricing amount", formData.advertiserPrice === "" || formData.advertiserPrice === null || Number(formData.advertiserPrice) <= 0],
+        ["advertiserCurrency", "Currency", !formData.advertiserCurrency],
+        ["affiliateModel", "Affiliate pricing model", !formData.affiliateModel],
+        ["affiliatePrice", "Affiliate payout amount", formData.affiliatePrice === "" || formData.affiliatePrice === null || Number(formData.affiliatePrice) < 0],
+      ].filter(([, , missing]) => missing);
+      const badDates = formData.startDate && formData.endDate && new Date(formData.startDate) > new Date(formData.endDate);
+      if (required.length || badDates) {
+        setInvalidFields([...required.map(([name]) => name), ...(badDates ? ["startDate", "endDate"] : [])]);
+        setOfferSaveError(required.length
+          ? `Please fill in the required fields: ${required.map(([, label]) => label).join(", ")}.`
+          : "The start date must not be later than the end date.");
+        setTimeout(() => document.querySelector(".is-invalid")?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
         return;
       }
-      if (!formData.advertiser) {
-        alert("Please select Advertiser");
-        return;
-      }
-      if (!formData.offerUrl) {
-        alert("Please enter Offer URL");
-        return;
-      }
+      setInvalidFields([]);
 
       try {
         setOfferSaving(true);
@@ -1671,11 +1870,12 @@ export default function CreateOfferPage({ editOfferId = null }) {
         const user = JSON.parse(localStorage.getItem("user"));
         const selectedCategory = categories.find((category) => category.offerCategoryName === formData.offerCategory);
         const { advertiser, offerCategory, uploadLogo, ...offerFields } = formData;
-        const response = await fetch(isEditMode ? `https://localhost:7150/api/Offers/${editOfferId}` : "https://localhost:7150/api/Offers", {
-          method: isEditMode ? "PUT" : "POST",
+        const existingOfferId = isEditMode ? editOfferId : createdOfferId;
+        const response = await fetch(existingOfferId ? `https://localhost:7150/api/Offers/${existingOfferId}` : "https://localhost:7150/api/Offers", {
+          method: existingOfferId ? "PUT" : "POST",
           headers: { accept: "*/*", "Content-Type": "application/json" },
           body: JSON.stringify({
-            id: 0,
+            id: existingOfferId ? Number(existingOfferId) : 0,
             ...offerFields,
             uploadLogo: typeof uploadLogo === "string" ? uploadLogo : uploadLogo?.name || "",
             advertiserId: Number(advertiser),
@@ -1694,7 +1894,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
 
         if (!response.ok) throw new Error("Unable to save offer");
         const savedOffer = await response.json().catch(() => null);
-        setCreatedOfferId(savedOffer?.id || savedOffer?.data?.id || 0);
+        if (!existingOfferId || !isEditMode) setCreatedOfferId(savedOffer?.id || savedOffer?.data?.id || createdOfferId || 0);
       } catch {
         setOfferSaveError(`Unable to ${isEditMode ? "update" : "save"} the offer. Please check the API and try again.`);
         return;
@@ -4791,7 +4991,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
                         name="offerName"
                         value={formData.offerName}
                         onChange={handleChange}
-                        className="form-control"
+                        className={fieldClass("offerName")}
                         placeholder="Enter offer name"
                         required
                       />
@@ -4808,13 +5008,16 @@ export default function CreateOfferPage({ editOfferId = null }) {
                         className="form-control"
                         accept="image/*"
                       />
+                      {logoPreview && (
+                        <img className="offer-logo-preview" src={logoPreview} alt="Offer logo preview" onError={(event) => { event.currentTarget.style.display = "none"; }} />
+                      )}
                     </div>
                     <div className="form-group">
                       <label>Advertiser *</label>
                       <div className="select-with-button advertiser-picker">
                         <button
                           type="button"
-                          className="advertiser-picker-trigger"
+                          className={fieldClass("advertiser", "advertiser-picker-trigger")}
                           aria-haspopup="listbox"
                           aria-expanded={advertiserDropdownOpen}
                           onClick={() => setAdvertiserDropdownOpen((isOpen) => !isOpen)}
@@ -4924,13 +5127,29 @@ export default function CreateOfferPage({ editOfferId = null }) {
                     <div className="form-group">
                       <label>Offer URL *</label>
                       <textarea
+                        ref={offerUrlRef}
                         name="offerUrl"
                         value={formData.offerUrl}
                         onChange={handleChange}
-                        className="form-control"
-                        placeholder="Enter offer URL"
+                        className={fieldClass("offerUrl")}
+                        placeholder="https://www.example.com/?clickid={cid}&affid={pid}&country={country}&os={os}"
                         required
                       />
+                      <div className="offer-url-tokens">
+                        <button type="button" className="offer-url-tokens-toggle" onClick={() => setShowUrlTokens((open) => !open)} aria-expanded={showUrlTokens}>
+                          🏷 Tokens / Macros
+                        </button>
+                        {showUrlTokens && (
+                          <div className="offer-url-tokens-list" role="list">
+                            {ADVERTISER_URL_TOKENS.map(([token, meaning]) => (
+                              <button type="button" key={token} role="listitem" onClick={() => insertUrlToken(token)} title={`Insert ${token}`}>
+                                <code>{token}</code>
+                                <span>{meaning}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
                     <div className="form-group">
                       <label>Advertiser URL Builder</label>
@@ -4981,7 +5200,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
                         name="advertiserModel" 
                         value={formData.advertiserModel} 
                         onChange={handleChange}
-                        className="form-control"
+                        className={fieldClass("advertiserModel")}
                       >
                         <option value="">Select Model</option>
                         <option value="cpc">CPC</option>
@@ -5004,7 +5223,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
                         name="advertiserPrice"
                         value={formData.advertiserPrice}
                         onChange={handleChange}
-                        className="form-control"
+                        className={fieldClass("advertiserPrice")}
                       />
                     </div>
                     <div className="form-group">
@@ -5013,7 +5232,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
                         name="advertiserCurrency" 
                         value={formData.advertiserCurrency} 
                         onChange={handleChange}
-                        className="form-control"
+                        className={fieldClass("advertiserCurrency")}
                       >
                         <option value="">Select Currency</option>
                         {currenciesLoading && <option disabled>Loading currencies…</option>}
@@ -5034,7 +5253,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
                         name="affiliateModel" 
                         value={formData.affiliateModel} 
                         onChange={handleChange}
-                        className="form-control"
+                        className={fieldClass("affiliateModel")}
                       >
                         <option value="">Select Model</option>
                          <option value="cpc">CPC</option>
@@ -5057,7 +5276,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
                         name="affiliatePrice"
                         value={formData.affiliatePrice}
                         onChange={handleChange}
-                        className="form-control"
+                        className={fieldClass("affiliatePrice")}
                       />
                     </div>
                     <div className="form-group">
@@ -5084,9 +5303,10 @@ export default function CreateOfferPage({ editOfferId = null }) {
                       <input
                         type="datetime-local"
                         name="startDate"
+                        max={formData.endDate || undefined}
                         value={formData.startDate}
                         onChange={handleChange}
-                        className="form-control"
+                        className={fieldClass("startDate")}
                       />
                     </div>
                     <div className="form-group">
@@ -5094,9 +5314,10 @@ export default function CreateOfferPage({ editOfferId = null }) {
                       <input
                         type="datetime-local"
                         name="endDate"
+                        min={formData.startDate || undefined}
                         value={formData.endDate}
                         onChange={handleChange}
-                        className="form-control"
+                        className={fieldClass("endDate")}
                       />
                     </div>
                     <div className="form-group">
@@ -5205,7 +5426,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
                           <span className="slider round" />
                         </span>
                       </label>
-                      <button type="button" onClick={() => { setEditingLandingPageId(null); setLandingPageForm({ name: "", type: "Landing", targeting: "", url: "", affiliateMode: "Allow", affiliate: "", weight: "10", visibility: "Show", description: "", fallback: false, subUrls: [{ name: "", url: "", weight: "" }], enabled: true }); setShowLandingPageModal(true); }}>+ Add Landing Page</button>
+                      <button type="button" onClick={() => { setEditingLandingPageId(null); setLandingPageForm({ name: "", type: "Landing", targeting: "", url: "", affiliateMode: "Allow", affiliate: "", weight: "10", visibility: "Show", description: "", fallback: false, subUrls: [{ name: "", url: "", weight: "" }], enabled: true }); setLandingPageErrors([]); setShowLandingPageModal(true); }}>+ Add Landing Page</button>
                       <button type="button">Manage Weight</button>
                       <button type="button">☁ Import Landing Page (.csv)</button>
                     </div>
@@ -5291,16 +5512,42 @@ export default function CreateOfferPage({ editOfferId = null }) {
                             <div className="target-rule-condition" key={`condition-${index}`}>
                               {/* the condition type can be changed, so rows added with "Add More" are not stuck on Country */}
                               <select className="target-rule-type-select" value={condition.type} onChange={(event) => updateTargetingCondition(rule.id, index, { type: event.target.value, value: "" })} aria-label="Condition type">
-                                {targetingConditionTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+                                {/* each type once per rule: this row's own type plus the ones not used yet */}
+                                {targetingConditionTypes
+                                  .filter((type) => type === condition.type || !rule.conditions.some((other) => other.type === type))
+                                  .map((type) => <option key={type} value={type}>{type}</option>)}
                               </select>
                               <select value={condition.operator} onChange={(event) => updateTargetingCondition(rule.id, index, { operator: event.target.value })}><option value="equal">is equal</option><option value="notEqual">is not equal</option></select>
                               <select className="target-rule-value-select" value={condition.value} onChange={(event) => updateTargetingCondition(rule.id, index, { value: event.target.value })} aria-label={`Select ${condition.type}`} disabled={condition.type === "Country" && countriesLoading}>
                                 <option value="">{condition.type === "Country" && countriesLoading ? "Loading countries..." : `Select ${condition.type}`}</option>
                                 {(condition.type === "Country" ? countryOptions : targetingOptions[condition.type]).map((option) => <option key={option} value={option}>{option}</option>)}
                               </select>
+                              <button
+                                type="button"
+                                className="target-rule-remove"
+                                onClick={() => updateTargetingRule(rule.id, { conditions: rule.conditions.filter((_, conditionIndex) => conditionIndex !== index) })}
+                                aria-label={`Remove ${condition.type} condition`}
+                                title="Remove"
+                              >
+                                ×
+                              </button>
                             </div>
                           ))}
-                          <button style={{width:"80px"}} type="button" className="target-rule-add-more" onClick={() => updateTargetingRule(rule.id, { conditions: [...rule.conditions, { type: "Country", operator: "equal", value: "" }] })}>＋ Add More</button>
+                          {(() => {
+                            // Add More adds the next condition type not in this rule yet (no repeated rows)
+                            const nextType = targetingConditionTypes.find((type) => !rule.conditions.some((condition) => condition.type === type));
+                            return (
+                              <button
+                                type="button"
+                                className="target-rule-add-more"
+                                disabled={!nextType}
+                                title={nextType ? `Add a ${nextType} condition` : "Every condition type is already in this rule"}
+                                onClick={() => nextType && updateTargetingRule(rule.id, { conditions: [...rule.conditions, { type: nextType, operator: "equal", value: "" }] })}
+                              >
+                                ＋ Add More
+                              </button>
+                            );
+                          })()}
                         </div>
 
                         <div className="target-rule-divider" />
@@ -5430,27 +5677,61 @@ export default function CreateOfferPage({ editOfferId = null }) {
                       <label className="affiliates-v2-search">Search:<input value={affiliateSearch} onChange={(event) => setAffiliateSearch(event.target.value)} /></label>
                     </div>
                     <div className="affiliates-v2-columns"><span>◉&nbsp; OfferID</span><span>♙&nbsp; Affiliate</span><span>⚙&nbsp; Action</span></div>
+                    {assignmentError && <p className="offer-save-error" role="alert">{assignmentError}</p>}
+                    {!currentOfferId && <p className="affiliates-v2-hint">Save step 1 (General) first; then affiliates can be assigned to this offer.</p>}
+
                     <h2 className="affiliates-v2-unassigned">?&nbsp;&nbsp; Not Assigned</h2>
                     <div className="affiliates-v2-rows">
-                      {offerAffiliates.filter((item) => item.affiliate.toLowerCase().includes(affiliateSearch.toLowerCase()) || item.offer.toLowerCase().includes(affiliateSearch.toLowerCase())).map((item) => (
-                        <div className="affiliate-v2-row" key={item.id}>
-                          <span>{item.offer}</span>
-                          <span className="affiliate-v2-name"><i style={{ background: item.color }}>{item.initials}</i>{item.affiliate}</span>
-                          <span className="affiliate-v2-actions"><button type="button" onClick={() => setOfferAffiliates((items) => items.filter((affiliate) => affiliate.id !== item.id))}>＋ Assign Offer</button><button type="button">⊗ Reject</button></span>
+                      {(affiliatesLoading || assignmentsLoading) && <p className="affiliates-v2-hint">Loading affiliates…</p>}
+                      {unassignedAffiliates.filter(affiliateMatchesSearch).map((affiliate) => (
+                        <div className="affiliate-v2-row" key={affiliate.id}>
+                          <span>{offerRowLabel}</span>
+                          <span className="affiliate-v2-name"><i style={{ background: affiliateAvatarColor(affiliate) }}>{affiliateInitials(affiliate)}</i>{affiliate.id} - {affiliateName(affiliate)}</span>
+                          <span className="affiliate-v2-actions"><button type="button" onClick={() => setAffiliateAssignment([affiliate.id], "Assigned")}>＋ Assign Offer</button><button type="button" onClick={() => setAffiliateAssignment([affiliate.id], "Rejected")}>⊗ Reject</button></span>
+                        </div>
+                      ))}
+                      {!affiliatesLoading && unassignedAffiliates.length === 0 && <p className="affiliates-v2-hint">No affiliates waiting.</p>}
+                    </div>
+
+                    {assignedAffiliates.length > 0 && <h2 className="affiliates-v2-assigned">✓&nbsp;&nbsp; Assigned</h2>}
+                    <div className="affiliates-v2-rows">
+                      {assignedAffiliates.filter(affiliateMatchesSearch).map((affiliate) => {
+                        const url = buildTrackingUrl(currentOfferId, affiliate.id);
+                        return (
+                          <div className="affiliate-v2-row affiliate-v2-row-assigned" key={affiliate.id}>
+                            <span>{offerRowLabel}</span>
+                            <span className="affiliate-v2-name"><i style={{ background: affiliateAvatarColor(affiliate) }}>{affiliateInitials(affiliate)}</i>{affiliate.id} - {affiliateName(affiliate)}</span>
+                            <span className="affiliate-v2-actions"><button type="button" onClick={() => setAffiliateAssignment([affiliate.id], "Rejected")}>⊗ Reject</button></span>
+                            <span className="affiliate-v2-url">
+                              <code>{url}</code>
+                              <button type="button" onClick={() => copyTrackingUrl(`row-${affiliate.id}`, url)}>{copiedTrackingKey === `row-${affiliate.id}` ? "✓ Copied" : "Copy"}</button>
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {rejectedAffiliates.length > 0 && <h2 className="affiliates-v2-rejected">⊗&nbsp;&nbsp; Rejected</h2>}
+                    <div className="affiliates-v2-rows">
+                      {rejectedAffiliates.filter(affiliateMatchesSearch).map((affiliate) => (
+                        <div className="affiliate-v2-row" key={affiliate.id}>
+                          <span>{offerRowLabel}</span>
+                          <span className="affiliate-v2-name"><i style={{ background: affiliateAvatarColor(affiliate) }}>{affiliateInitials(affiliate)}</i>{affiliate.id} - {affiliateName(affiliate)}</span>
+                          <span className="affiliate-v2-actions"><button type="button" onClick={() => setAffiliateAssignment([affiliate.id], "Assigned")}>＋ Assign Offer</button></span>
                         </div>
                       ))}
                     </div>
                     <div className="affiliates-v2-bottom">
                       <label><input type="checkbox" /> Send Alert to Affiliate</label>
                       <label><input type="checkbox" /> Send Alert to Admin</label>
-                      <button type="button" onClick={() => setOfferAffiliates([])}>＋ Assign All</button>
+                      <button type="button" onClick={() => setAffiliateAssignment(unassignedAffiliates.map((affiliate) => affiliate.id), "Assigned")} disabled={!unassignedAffiliates.length}>＋ Assign All</button>
                     </div>
                     <div className="affiliates-v2-finish"><button type="button" onClick={handleSubmit}>✓ Finish Offer Create</button></div>
                   </div>
 
                   <aside className="affiliates-v2-summary">
                     <button type="button" className="affiliates-v2-share" onClick={() => setShowTrackingUrlModal(true)}>♧ <strong>Affiliate Tracking URL</strong><small>Share Affiliate Tracking URL</small></button>
-                    {[['▤', '3', 'ALL AFFILIATES', '#00a9f4'], ['◷', '0', 'PENDING', '#f4b900'], ['☑', '0', 'APPROVED', '#20b855'], ['⊗', '0', 'REJECTED', '#ff4a42']].map(([icon, count, label, color]) => (
+                    {[['▤', String(affiliates.length), 'ALL AFFILIATES', '#00a9f4'], ['◷', String(unassignedAffiliates.length), 'PENDING', '#f4b900'], ['☑', String(assignedAffiliates.length), 'APPROVED', '#20b855'], ['⊗', String(rejectedAffiliates.length), 'REJECTED', '#ff4a42']].map(([icon, count, label, color]) => (
                       <div className="affiliates-v2-stat" key={label}><i style={{ color }}>{icon}</i><div><b>{count}</b><span>↗&nbsp; {label}</span></div></div>
                     ))}
                   </aside>
@@ -5528,9 +5809,9 @@ export default function CreateOfferPage({ editOfferId = null }) {
       {showLandingPageModal && (
         <div className="modal-overlay" onClick={() => setShowLandingPageModal(false)}>
           <section className="landing-page-modal" onClick={(event) => event.stopPropagation()} aria-label="Add landing page">
-            <header className="landing-page-modal-header"><h2>{editingLandingPageId ? "Edit Landing Page" : "Landing Page"}</h2><button style={{marginTop:"-30px", marginLeft:"550px"}} type="button" onClick={() => setShowLandingPageModal(false)} aria-label="Close">×</button></header>
+            <header className="landing-page-modal-header"><h2>{editingLandingPageId ? "Edit Landing Page" : "Landing Page"}</h2><button type="button" className="landing-page-close" onClick={() => setShowLandingPageModal(false)} aria-label="Close">×</button></header>
             <div className="landing-page-fields">
-              <label>Name<input value={landingPageForm.name} onChange={(event) => updateLandingPageForm("name", event.target.value)} placeholder="Landing Page Name" /></label>
+              <label>Name *<input className={landingFieldClass("name")} value={landingPageForm.name} onChange={(event) => updateLandingPageForm("name", event.target.value)} placeholder="Landing Page Name" /></label>
               </div>
               <div className="landing-page-fields">
               <label>Type<select value={landingPageForm.type} onChange={(event) => updateLandingPageForm("type", event.target.value)}><option>Landing</option><option>Redirect</option></select></label>
@@ -5539,7 +5820,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
               <label>Select Targeting<select value={landingPageForm.targeting} onChange={(event) => updateLandingPageForm("targeting", event.target.value)}><option value="">Select Rule</option><option>All Traffic</option></select></label>
                 </div>
               <div className="landing-page-fields">
-              <label>URL<input value={landingPageForm.url} onChange={(event) => updateLandingPageForm("url", event.target.value)} placeholder="URL" /></label>
+              <label>URL *<input className={landingFieldClass("url")} value={landingPageForm.url} onChange={(event) => updateLandingPageForm("url", event.target.value)} placeholder="URL" /></label>
                </div>
               <div className="landing-page-fields">
               <label>AffiliateID<select value={landingPageForm.affiliateMode} onChange={(event) => updateLandingPageForm("affiliateMode", event.target.value)}><option>Allow</option><option>Block</option></select></label>
@@ -5551,7 +5832,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
               </select></label>
                </div>
               <div className="landing-page-fields">
-              <label>Weight<input value={landingPageForm.weight} onChange={(event) => updateLandingPageForm("weight", event.target.value)} placeholder="10" /></label>
+              <label>Weight *<input className={landingFieldClass("weight")} value={landingPageForm.weight} onChange={(event) => updateLandingPageForm("weight", event.target.value)} placeholder="10" /></label>
                </div>
               <div className="landing-page-fields">
               <label>Affiliate Visibility<select value={landingPageForm.visibility} onChange={(event) => updateLandingPageForm("visibility", event.target.value)}><option>Show</option><option>Hide</option></select></label>
@@ -5561,7 +5842,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
             </div>
             <div className="landing-fallback"><span>Fallback</span><label className="switch"><input type="checkbox" checked={landingPageForm.fallback} onChange={(event) => updateLandingPageForm("fallback", event.target.checked)} /><span className="slider round" /></label><b>Enable</b></div>
             {landingPageForm.fallback && <fieldset className="sub-landing-urls"><legend>Sub Landing URLs</legend>{landingPageForm.subUrls.map((subUrl, index) => <div className="sub-landing-row" key={index}><input value={subUrl.name} onChange={(event) => updateSubLandingUrl(index, "name", event.target.value)} placeholder="Name" /><input value={subUrl.url} onChange={(event) => updateSubLandingUrl(index, "url", event.target.value)} placeholder="URL" /><input value={subUrl.weight} onChange={(event) => updateSubLandingUrl(index, "weight", event.target.value)} placeholder="Weight" /><button type="button" onClick={() => setLandingPageForm((current) => ({ ...current, subUrls: current.subUrls.filter((_, subIndex) => subIndex !== index) }))}>×</button></div>)}<button type="button" className="add-more-sub-url" onClick={() => setLandingPageForm((current) => ({ ...current, subUrls: [...current.subUrls, { name: "", url: "", weight: "" }] }))}>＋ Add more</button></fieldset>}
-            <footer className="landing-page-modal-footer"><label className="switch"><input type="checkbox" checked={landingPageForm.enabled} onChange={(event) => updateLandingPageForm("enabled", event.target.checked)} /><span className="slider round" /></label><span>Enable</span><button style={{width:"10%"}} type="button" disabled={landingPageSaving} onClick={submitLandingPage}>{landingPageSaving ? "Saving…" : "◉ Submit"}</button></footer>
+            <footer className="landing-page-modal-footer">{landingPageErrors.length > 0 && <span className="landing-page-error" role="alert">Please fill in the highlighted fields.</span>}<label className="switch"><input type="checkbox" checked={landingPageForm.enabled} onChange={(event) => updateLandingPageForm("enabled", event.target.checked)} /><span className="slider round" /></label><span>Enable</span><button type="button" className="landing-page-submit" disabled={landingPageSaving} onClick={submitLandingPage}>{landingPageSaving ? "Saving…" : "◉ Submit"}</button></footer>
           </section>
         </div>
       )}
@@ -5573,14 +5854,15 @@ export default function CreateOfferPage({ editOfferId = null }) {
             <div className="tracking-url-fields">
               <label>Select Offer<select value={trackingOffer} onChange={(event) => setTrackingOffer(event.target.value)} disabled={offersLoading}><option value="">{offersLoading ? "Loading offers…" : "Select Offer"}</option>{offers.map((offer) => <option key={offer.id} value={offer.id}>{offer.id} ~ {offer.offerName}</option>)}</select></label>
               <label>Select Affiliate<select value={trackingAffiliate} onChange={(event) => setTrackingAffiliate(event.target.value)} disabled={affiliatesLoading}><option value="">{affiliatesLoading ? "Loading affiliates…" : "Select Affiliate"}</option>{affiliates.map((affiliate) => <option key={affiliate.id} value={affiliate.id}>{affiliate.id} ~ {affiliateName(affiliate)}</option>)}</select></label>
-              <label>Tracking URL<textarea readOnly value={trackingAffiliate && selectedTrackingOffer ? `https://tracking.example.com/click?offer=${selectedTrackingOffer.id}&affiliate=${trackingAffiliate}` : ""} /></label>
-              <button type="button" style={{width:"61px"}} className="tracking-email">✉ Email</button>
+              <label>Tracking URL<textarea readOnly value={trackingAffiliate && selectedTrackingOffer ? `Offer ID - ${selectedTrackingOffer.id}, Affiliate ID - ${trackingAffiliate}\n------------------------------------------\nClick URL : ${buildTrackingUrl(selectedTrackingOffer.id, trackingAffiliate)}` : ""} placeholder="Select an offer and an affiliate" /></label>
+              <button type="button" className="tracking-copy" disabled={!trackingAffiliate || !selectedTrackingOffer} onClick={() => copyTrackingUrl("modal", buildTrackingUrl(selectedTrackingOffer?.id, trackingAffiliate))}>{copiedTrackingKey === "modal" ? "✓ Copied" : "⧉ Copy"}</button>
+              <button type="button" className="tracking-email">✉ Email</button>
             </div>
             <div className="tracking-option-grid">
               {[['impression', '♙ Impression URL'], ['description', '▣ Description'], ['qrCode', '▦ QR Code'], ['additionalTokens', '♧ Additional Tokens'], ['landingPages', '▣ Landing Pages'], ['preLandingPages', '▤ Pre-Landing Pages'], ['defaultTokens', '♧ Affiliate Default Tokens'], ['googleAds', 'G Google Ads'], ['shortUrl', '⊗ Short URL NEW'], ['shortUrlParams', '⊗ Short URL with Params']].map(([key, label]) => <label key={key} className="tracking-toggle"><span className="switch"><input type="checkbox" checked={trackingOptions[key]} onChange={(event) => setTrackingOptions((current) => ({ ...current, [key]: event.target.checked }))} /><span className="slider round" /></span>{label}</label>)}
             </div>
             <div className="tracking-token-grid">
-              {["aff_click_id", "aff_sub1", "aff_sub3", "aff_sub5", "aff_sub7", "aff_sub9", "source", "googleaid", "androidid", "DeepLink", "sub_aff_id", "aff_sub2", "aff_sub4", "aff_sub6", "aff_sub8", "aff_sub10", "deviceid", "iosidfa", "creativeid"].map((token, index) => <label key={token}><input type="checkbox" defaultChecked={index === 0} /><span>{token}</span><input defaultValue={token === "DeepLink" ? "http://example.com/" : "{replace_it}"} /></label>)}
+              {TRACKING_URL_TOKENS.map(([token]) => <label key={token}><input type="checkbox" checked={Boolean(trackingTokenChecks[token])} onChange={(event) => setTrackingTokenChecks((current) => ({ ...current, [token]: event.target.checked }))} /><span>{token}</span><input value={trackingTokenValues[token] ?? "{replace_it}"} onChange={(event) => setTrackingTokenValues((current) => ({ ...current, [token]: event.target.value }))} /></label>)}
             </div>
           </section>
         </div>

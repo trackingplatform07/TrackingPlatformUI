@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { FaBullseye, FaChartBar, FaCheck, FaClock, FaDesktop, FaEllipsisV, FaFilter, FaGift, FaGlobe, FaLink, FaList, FaLock, FaPlus, FaPlusCircle, FaRegSquare, FaSearch, FaTags, FaTrash, FaUnlock, FaUserPlus, FaUsers } from "react-icons/fa";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
+import OfferLogo from "../components/OfferLogo";
 import "../css/ApprovedOffersPage.css";
 
 const API_URL = "https://localhost:7150/api/Offers";
@@ -134,9 +135,9 @@ export default function ApprovedOffersPage() {
               <h1><FaGift /> Offers</h1>
               <div className="approved-offers-actions">
                 <button type="button" className="approved-offers-button primary" onClick={() => navigate("/offers/create")}><FaPlusCircle /> Create Offer</button>
-                <button type="button" className="approved-offers-button"><FaBullseye /> Events</button>
-                <button type="button" className="approved-offers-button"><FaList /> Categories</button>
-                <button type="button" className="approved-offers-button"><FaTags /> Top Offers</button>
+                <button type="button" className="approved-offers-button" onClick={() => navigate("/offers/live", { state: { open: "events" } })}><FaBullseye /> Events</button>
+                <button type="button" className="approved-offers-button" onClick={() => navigate("/offers/live", { state: { open: "categories" } })}><FaList /> Categories</button>
+                <button type="button" className="approved-offers-button" onClick={() => navigate("/offers/live", { state: { open: "topOffers" } })}><FaTags /> Top Offers</button>
                 <div className="approved-offers-search">
                   <FaSearch aria-hidden="true" />
                   <input value={search} onChange={(event) => updateSearch(event.target.value)} placeholder="Search" aria-label="Search approved offers" />
@@ -227,7 +228,7 @@ export default function ApprovedOffersPage() {
                       <td><input type="checkbox" checked={selectedIds.includes(offer.id)} onChange={() => toggleOffer(offer.id)} aria-label={`Select ${offer.offerName || `offer ${offer.id}`}`} /></td>
                       {visibleColumns.logo && (
                         <td>
-                          {offer.uploadLogo ? <img className="approved-offers-logo" src={offer.uploadLogo} alt="" /> : <div className="approved-offers-logo-placeholder" aria-hidden="true"><FaGift /></div>}
+                          <OfferLogo src={offer.uploadLogo} imgClassName="approved-offers-logo" placeholderClassName="approved-offers-logo-placeholder" />
                         </td>
                       )}
                       {visibleColumns.offer && <td><button type="button" className="approved-offers-name" onClick={() => navigate(`/offers/${offer.id}/edit`)}>{offer.id} : {offer.offerName || "Untitled offer"}</button></td>}

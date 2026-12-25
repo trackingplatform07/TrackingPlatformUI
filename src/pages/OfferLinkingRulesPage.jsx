@@ -58,7 +58,8 @@ export default function OfferLinkingRulesPage() {
       const response = await fetch(RULES_API, { headers: { accept: "*/*" } });
       if (!response.ok) throw new Error("Unable to load offer linking rules");
       const data = await response.json();
-      setRules(Array.isArray(data) ? data : data.items || data.data || []);
+      // smart offers (rules in "Smart" mode) are managed on the Smart Offer page
+      setRules((Array.isArray(data) ? data : data.items || data.data || []).filter((rule) => String(rule.offersMode || "").toLowerCase() !== "smart"));
     } catch {
       setRules([]);
     } finally {

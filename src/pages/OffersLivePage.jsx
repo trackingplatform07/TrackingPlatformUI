@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
 import { FiColumns } from "react-icons/fi";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { FaBolt, FaBullseye, FaChartBar, FaCheck, FaClock, FaDesktop, FaEdit, FaEllipsisV, FaEnvelope, FaFileImport, FaFilter, FaGift, FaGlobe, FaLink, FaList, FaLock, FaPlus, FaPlusCircle, FaRegSquare, FaSearch, FaShareAlt, FaSync, FaTags, FaTrash, FaUnlock, FaUserPlus, FaUsers } from "react-icons/fa";
 import { FaRegCirclePlay, FaRegTrashCan } from "react-icons/fa6";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
+import OfferLogo from "../components/OfferLogo";
 import "../css/OffersLivePage.css";
 
 const API_URL = "https://localhost:7150/api/Offers";
@@ -51,6 +52,7 @@ const formatDateOnly = (value) => {
 
 export default function OffersLivePage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [offers, setOffers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -350,6 +352,18 @@ export default function OffersLivePage() {
     setShowTopOffersModal(true);
     loadTopOffers();
   };
+  // opened from Offers - Approved: show the Events / Categories / Top Offers popup it asked for
+  const openedFromState = useRef(false);
+  useEffect(() => {
+    const open = location.state?.open;
+    if (!open || openedFromState.current) return;
+    openedFromState.current = true;
+    if (open === "events") openEventsModal();
+    if (open === "categories") openCategoryModal();
+    if (open === "topOffers") openTopOffersModal();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state]);
+
 
   const openAddTopOffer = () => {
     setTopOffersSelectedId("");
@@ -632,7 +646,7 @@ export default function OffersLivePage() {
                       <td><input type="checkbox" checked={selectedIds.includes(offer.id)} onChange={() => toggleOffer(offer.id)} aria-label={`Select ${offer.offerName || `offer ${offer.id}`}`} /></td>
                       {visibleColumns.logo && (
                         <td>
-                          {offer.uploadLogo ? <img className="live-offers-logo" src={offer.uploadLogo} alt="" /> : <div className="live-offers-logo-placeholder" aria-hidden="true"><FaGift /></div>}
+                          <OfferLogo src={offer.uploadLogo} imgClassName="live-offers-logo" placeholderClassName="live-offers-logo-placeholder" />
                         </td>
                       )}
                       {visibleColumns.offer && <td><button type="button" className="live-offers-name" onClick={() => navigate(`/offers/${offer.id}/edit`)}>{offer.id} : {offer.offerName || "Untitled offer"}</button></td>}
@@ -803,7 +817,7 @@ export default function OffersLivePage() {
                     const offer = topOfferSourceOffer(topOffer);
                     return (
                       <div className="top-offer-card" key={topOffer.id}>
-                        {offer?.uploadLogo ? <img src={offer.uploadLogo} alt="" /> : <div className="top-offer-card-logo-placeholder" aria-hidden="true"><FaGift /></div>}
+                        <OfferLogo src={offer?.uploadLogo} placeholderClassName="top-offer-card-logo-placeholder" />
                         <button type="button" className="top-offer-card-name" onClick={() => navigate(`/offers/${topOffer.offerId}/edit`)}>
                           {topOffer.offerId}: {offer?.offerName || "Unknown offer"}
                         </button>
