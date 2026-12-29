@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import { FaRegCirclePlay, FaRegTrashCan } from "react-icons/fa6";
 import { browserCountryNames } from "../data/countries";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
@@ -670,6 +670,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
   });
 
   const navigate = useNavigate();
+  const location = useLocation();
   const isEditMode = Boolean(editOfferId);
   const [affiliateRandomUrl, setAffiliateRandomUrl] = useState(false);
   const [showLandingPageModal, setShowLandingPageModal] = useState(false);
@@ -726,6 +727,12 @@ export default function CreateOfferPage({ editOfferId = null }) {
   const [assignmentError, setAssignmentError] = useState("");
   const [copiedTrackingKey, setCopiedTrackingKey] = useState("");
   const [trackingTokenChecks, setTrackingTokenChecks] = useState({ aff_click_id: true, sub_aff_id: true });
+  // open the Affiliates Tracking URL popup with an offer / affiliate already picked
+  const openTrackingUrlFor = (offerId, affiliateId = "") => {
+    if (offerId) setTrackingOffer(String(offerId));
+    setTrackingAffiliate(affiliateId ? String(affiliateId) : "");
+    setShowTrackingUrlModal(true);
+  };
   const [trackingTokenValues, setTrackingTokenValues] = useState({ DeepLink: "http://example.com/" });
 
   const [formData, setFormData] = useState({
@@ -803,7 +810,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
   const buildTrackingUrl = (offerId, affiliateId) => {
     if (!offerId || !affiliateId) return "";
     const tokens = TRACKING_URL_TOKENS
-      .filter(([label]) => trackingTokenChecks[label])
+      .filter(([label]) => trackingOptions.additionalTokens && trackingTokenChecks[label])
       .map(([label, param]) => `&${param}=${trackingTokenValues[label] ?? "{replace_it}"}`)
       .join("");
     return `${trackingOrigin}/c?uid=${trackingInfo.uid}&oid=${offerId}&affid=${affiliateId}${tokens}`;
@@ -1089,6 +1096,15 @@ export default function CreateOfferPage({ editOfferId = null }) {
 
   // the offer being created / edited (its id exists after step 1 is saved)
   const currentOfferId = isEditMode ? editOfferId : createdOfferId;
+
+  // Offers list → "Affiliate Tracking URL": open the Affiliates step with the popup
+  useEffect(() => {
+    if (!isEditMode || !location.state?.openTrackingUrl) return;
+    setActiveStep(5);
+    openTrackingUrlFor(editOfferId);
+    navigate(location.pathname, { replace: true, state: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditMode, editOfferId, location.state]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -5705,6 +5721,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
                             <span className="affiliate-v2-url">
                               <code>{url}</code>
                               <button type="button" onClick={() => copyTrackingUrl(`row-${affiliate.id}`, url)}>{copiedTrackingKey === `row-${affiliate.id}` ? "✓ Copied" : "Copy"}</button>
+                              <button type="button" className="affiliate-v2-get-link" onClick={() => openTrackingUrlFor(currentOfferId, affiliate.id)}>🔗 Get Tracking URL</button>
                             </span>
                           </div>
                         );
@@ -5730,7 +5747,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
                   </div>
 
                   <aside className="affiliates-v2-summary">
-                    <button type="button" className="affiliates-v2-share" onClick={() => setShowTrackingUrlModal(true)}>♧ <strong>Affiliate Tracking URL</strong><small>Share Affiliate Tracking URL</small></button>
+                    <button type="button" className="affiliates-v2-share" onClick={() => openTrackingUrlFor(currentOfferId)}>♧ <strong>Affiliate Tracking URL</strong><small>Share Affiliate Tracking URL</small></button>
                     {[['▤', String(affiliates.length), 'ALL AFFILIATES', '#00a9f4'], ['◷', String(unassignedAffiliates.length), 'PENDING', '#f4b900'], ['☑', String(assignedAffiliates.length), 'APPROVED', '#20b855'], ['⊗', String(rejectedAffiliates.length), 'REJECTED', '#ff4a42']].map(([icon, count, label, color]) => (
                       <div className="affiliates-v2-stat" key={label}><i style={{ color }}>{icon}</i><div><b>{count}</b><span>↗&nbsp; {label}</span></div></div>
                     ))}
@@ -5851,6 +5868,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
         <div className="modal-overlay" onClick={() => setShowTrackingUrlModal(false)}>
           <section className="tracking-url-modal" onClick={(event) => event.stopPropagation()} aria-label="Affiliate tracking URL">
             <header className="tracking-url-header"><h2><span aria-hidden="true">▣</span> Affiliates Tracking URL</h2><button type="button" className="tracking-integration">⚙ Integration</button><button type="button" className="tracking-close" onClick={() => setShowTrackingUrlModal(false)} aria-label="Close">×</button></header>
+            {/* Old popup body kept for reference:
             <div className="tracking-url-fields">
               <label>Select Offer<select value={trackingOffer} onChange={(event) => setTrackingOffer(event.target.value)} disabled={offersLoading}><option value="">{offersLoading ? "Loading offers…" : "Select Offer"}</option>{offers.map((offer) => <option key={offer.id} value={offer.id}>{offer.id} ~ {offer.offerName}</option>)}</select></label>
               <label>Select Affiliate<select value={trackingAffiliate} onChange={(event) => setTrackingAffiliate(event.target.value)} disabled={affiliatesLoading}><option value="">{affiliatesLoading ? "Loading affiliates…" : "Select Affiliate"}</option>{affiliates.map((affiliate) => <option key={affiliate.id} value={affiliate.id}>{affiliate.id} ~ {affiliateName(affiliate)}</option>)}</select></label>
@@ -5863,6 +5881,40 @@ export default function CreateOfferPage({ editOfferId = null }) {
             </div>
             <div className="tracking-token-grid">
               {TRACKING_URL_TOKENS.map(([token]) => <label key={token}><input type="checkbox" checked={Boolean(trackingTokenChecks[token])} onChange={(event) => setTrackingTokenChecks((current) => ({ ...current, [token]: event.target.checked }))} /><span>{token}</span><input value={trackingTokenValues[token] ?? "{replace_it}"} onChange={(event) => setTrackingTokenValues((current) => ({ ...current, [token]: event.target.value }))} /></label>)}
+            </div>
+            */}
+            <div className="tracking-url-picks">
+              <label>Select Offer<select value={trackingOffer} onChange={(event) => setTrackingOffer(event.target.value)} disabled={offersLoading}><option value="">{offersLoading ? "Loading offers…" : "Select Offer"}</option>{offers.map((offer) => <option key={offer.id} value={offer.id}>{offer.id} ~ {offer.offerName}</option>)}</select></label>
+              <label>Select Affiliate<select value={trackingAffiliate} onChange={(event) => setTrackingAffiliate(event.target.value)} disabled={affiliatesLoading}><option value="">{affiliatesLoading ? "Loading affiliates…" : "Select Affiliate"}</option>{affiliates.map((affiliate) => <option key={affiliate.id} value={affiliate.id}>{affiliate.id} ~ {affiliateName(affiliate)}</option>)}</select></label>
+            </div>
+            <div className="tracking-url-linkhead">
+              <strong>Tracking URL</strong>
+              <button type="button" className="tracking-url-copy" data-nf-btn="skip" disabled={!trackingAffiliate || !selectedTrackingOffer} onClick={() => copyTrackingUrl("modal", buildTrackingUrl(selectedTrackingOffer?.id, trackingAffiliate))}>{copiedTrackingKey === "modal" ? "✓ Copied" : "⧉ Copy"}</button>
+              <button type="button" className="tracking-url-email" data-nf-btn="skip" disabled={!trackingAffiliate || !selectedTrackingOffer} onClick={() => {
+                const affiliate = affiliates.find((item) => String(item.id) === String(trackingAffiliate));
+                const link = buildTrackingUrl(selectedTrackingOffer?.id, trackingAffiliate);
+                window.location.href = `mailto:${affiliate?.email || ""}?subject=${encodeURIComponent(`Tracking URL - Offer ${selectedTrackingOffer?.id}`)}&body=${encodeURIComponent(link)}`;
+              }}>✉ Email</button>
+            </div>
+            <div className="tracking-url-box">
+              {trackingAffiliate && selectedTrackingOffer ? (
+                <>
+                  {trackingOptions.description && <p className="tracking-url-desc">Offer ID - {selectedTrackingOffer.id}, Affiliate ID - {trackingAffiliate}</p>}
+                  <code>{buildTrackingUrl(selectedTrackingOffer.id, trackingAffiliate)}</code>
+                </>
+              ) : <span className="tracking-url-empty">Select an offer and an affiliate</span>}
+            </div>
+            {trackingOptions.additionalTokens && (
+              <div className="tracking-url-params">
+                <div className="tracking-url-params-head"><strong>Parameters</strong><small>Tick a parameter to add it to the link. The affiliate replaces <code>{"{replace_it}"}</code> with their own value.</small></div>
+                <div className="tracking-token-grid">
+                  {TRACKING_URL_TOKENS.map(([token, param]) => <label key={token} title={token}><input type="checkbox" checked={Boolean(trackingTokenChecks[token])} onChange={(event) => setTrackingTokenChecks((current) => ({ ...current, [token]: event.target.checked }))} /><span>{param}</span><input value={trackingTokenValues[token] ?? "{replace_it}"} onChange={(event) => setTrackingTokenValues((current) => ({ ...current, [token]: event.target.value }))} /></label>)}
+                </div>
+              </div>
+            )}
+            <div className="tracking-url-options-head"><strong>Options</strong></div>
+            <div className="tracking-option-grid">
+              {[['impression', '♙ Impression URL'], ['description', '▣ Description'], ['qrCode', '▦ QR Code'], ['additionalTokens', '♧ Additional Tokens'], ['landingPages', '▣ Landing Pages'], ['preLandingPages', '▤ Pre-Landing Pages'], ['defaultTokens', '♧ Affiliate Default Tokens'], ['googleAds', 'G Google Ads'], ['shortUrl', '⊗ Short URL NEW'], ['shortUrlParams', '⊗ Short URL with Params']].map(([key, label]) => <label key={key} className="tracking-toggle"><span className="switch"><input type="checkbox" checked={trackingOptions[key]} onChange={(event) => setTrackingOptions((current) => ({ ...current, [key]: event.target.checked }))} /><span className="slider round" /></span>{label}</label>)}
             </div>
           </section>
         </div>

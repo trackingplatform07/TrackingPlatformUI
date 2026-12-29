@@ -672,7 +672,8 @@ export default function OffersLivePage() {
 
                           {openMenu === offer.id && (
                             <div className="live-offers-row-dropdown">
-                              <button type="button" className="live-offers-dropdown-item" onClick={() => setOpenMenu(null)}><FaLink /> Affiliate Tracking URL</button>
+                              {/* <button type="button" className="live-offers-dropdown-item" onClick={() => setOpenMenu(null)}>FaLink Affiliate Tracking URL</button> */}
+                              <button type="button" className="live-offers-dropdown-item" onClick={() => { setOpenMenu(null); navigate(`/offers/${offer.id}/edit`, { state: { openTrackingUrl: true } }); }}><FaLink /> Affiliate Tracking URL</button>
                               <button type="button" className="live-offers-dropdown-item" onClick={() => setOpenMenu(null)}><FaChartBar /> Reports</button>
                               <button type="button" className="live-offers-dropdown-item" onClick={() => setOpenMenu(null)}><FaUsers /> Affiliates</button>
                               <button type="button" className="live-offers-dropdown-item" onClick={() => setOpenMenu(null)}><FaDesktop /> Advertiser Test Link</button>

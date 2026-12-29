@@ -4868,3 +4868,39 @@ input:checked + .slider:before {
 .tracking-url-modal .tracking-copy:disabled { opacity: .45; }
 .affiliate-v2-row.affiliate-v2-row-assigned { padding-bottom: 8px; }
 .affiliate-v2-row.affiliate-v2-row-assigned .affiliate-v2-url { grid-column: 1 / -1; margin: 4px 0 0; }
+
+/* Affiliates Tracking URL popup: link box with its parameters right below it */
+.tracking-url-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding-top: 14px; }
+.tracking-url-picks label { display: grid; gap: 5px; font-weight: 600; }
+.tracking-url-picks select { width: 100%; height: 32px; margin: 0; padding: 4px 8px; box-sizing: border-box; border: 1px solid var(--nf-line, #cbd3db); border-radius: 7px; background: var(--nf-surface-2, #f7f7f7); font: 12px 'Inter', Arial, sans-serif; }
+.tracking-url-linkhead { display: flex; align-items: center; gap: 8px; margin: 16px 0 6px; }
+.tracking-url-linkhead strong { margin-right: auto; font-size: 12px; }
+.tracking-url-modal .tracking-url-copy,
+.tracking-url-modal .tracking-url-email { width: auto !important; margin: 0 !important; padding: 6px 12px !important; border-radius: 6px !important; font: 600 11px 'Inter', Arial, sans-serif !important; cursor: pointer; }
+.tracking-url-modal .tracking-url-copy { border: 1px solid var(--nf-cta-bg, #1b2a4a) !important; background: var(--nf-cta-bg, #1b2a4a) !important; color: var(--nf-cta-ink, #f5c044) !important; }
+.tracking-url-modal .tracking-url-copy:hover:not(:disabled) { background: var(--nf-cta-bg-hover, #24365e) !important; }
+.tracking-url-modal .tracking-url-email { border: 1px solid var(--nf-line, #cbd3db) !important; background: var(--nf-surface, #fff) !important; color: var(--nf-ink, #1f2937) !important; }
+.tracking-url-modal .tracking-url-copy:disabled,
+.tracking-url-modal .tracking-url-email:disabled { opacity: .5; cursor: not-allowed; }
+.tracking-url-box { min-height: 70px; padding: 10px 12px; box-sizing: border-box; border: 1px solid var(--nf-line, #cbd3db); border-radius: 7px; background: var(--nf-surface-2, #f7f9fb); }
+.tracking-url-desc { margin: 0 0 6px; padding-bottom: 6px; border-bottom: 1px dashed var(--nf-line, #cbd3db); color: var(--nf-ink-2, #475569); font-size: 11px; }
+.tracking-url-box code { display: block; color: #135275; font: 12px/1.55 Consolas, 'Courier New', monospace; word-break: break-all; white-space: pre-wrap; }
+.tracking-url-empty { color: #9ca3af; font-size: 12px; }
+.tracking-url-params { margin-top: 14px; }
+.tracking-url-params-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.tracking-url-params-head strong { font-size: 12px; }
+.tracking-url-params-head small { color: var(--nf-ink-2, #64748b); font-size: 10.5px; }
+.tracking-url-params-head small code { padding: 0 3px; border-radius: 3px; background: #eef2f8; color: #135275; }
+.tracking-url-params .tracking-token-grid { gap: 6px 14px; }
+.tracking-url-params .tracking-token-grid label { grid-template-columns: 30px 96px 1fr; min-height: 28px; margin: 0; }
+.tracking-url-params .tracking-token-grid label > input:first-child { width: 14px !important; height: 14px !important; margin: 0 !important; padding: 0 !important; accent-color: var(--nf-cta-bg, #1b2a4a); }
+.tracking-url-params .tracking-token-grid span { height: auto; padding: 6px 8px; font: 600 11px 'Inter', Arial, sans-serif; }
+.tracking-url-params .tracking-token-grid label > input:last-child { height: 26px; margin: 0 !important; font: 11px Consolas, 'Courier New', monospace; }
+.tracking-url-options-head { margin-top: 16px; font-size: 12px; }
+.tracking-url-options-head + .tracking-option-grid { padding: 10px 0 0; }
+.affiliate-v2-url .affiliate-v2-get-link { border-color: var(--nf-cta-bg, #1b2a4a) !important; background: var(--nf-cta-bg, #1b2a4a) !important; color: var(--nf-cta-ink, #f5c044) !important; white-space: nowrap; }
+@media (max-width: 600px) { .tracking-url-picks { grid-template-columns: 1fr; } }
+.tracking-url-modal .tracking-url-header { grid-template-columns: 1fr auto auto; gap: 10px; }
+.tracking-url-modal .tracking-url-header h2 { white-space: nowrap; }
+.tracking-url-modal .tracking-integration { width: auto !important; margin: 0 !important; padding: 6px 12px !important; }
+.tracking-url-modal .tracking-close { width: 24px !important; height: 24px; margin: 0 !important; padding: 0 !important; background: transparent !important; color: var(--nf-ink-2, #64748b) !important; box-shadow: none !important; }
