@@ -841,7 +841,12 @@ export default function CreateOfferPage({ editOfferId = null }) {
 
   // step 1 fields that failed validation (highlighted in red)
   const [invalidFields, setInvalidFields] = useState([]);
-  const fieldClass = (name, base = "form-control") => (invalidFields.includes(name) ? `${base} is-invalid` : base);
+  // const fieldClass = (name, base = "form-control") => (invalidFields.includes(name) ? `${base} is-invalid` : base);
+  // start later than end: flag both schedule fields right away, not only on Next
+  const scheduleDateError = Boolean(formData.startDate && formData.endDate && new Date(formData.startDate) > new Date(formData.endDate));
+  const fieldClass = (name, base = "form-control") => (
+    invalidFields.includes(name) || (scheduleDateError && (name === "startDate" || name === "endDate")) ? `${base} is-invalid` : base
+  );
   const [offerSaveError, setOfferSaveError] = useState("");
   const [editingOffer, setEditingOffer] = useState(null);
 
@@ -1199,11 +1204,36 @@ export default function CreateOfferPage({ editOfferId = null }) {
     if (logoPreview.startsWith("blob:")) URL.revokeObjectURL(logoPreview);
   }, [logoPreview]);
 
+  // const handleFileChange = (e) => {
+  //   setFormData((prev) => ({
+  //     ...prev,
+  //     uploadLogo: e.target.files[0],
+  //   }));
+  // };
+  // the logo is saved with the offer as a small image (max 200px), so lists can show it
+  const [logoError, setLogoError] = useState("");
   const handleFileChange = (e) => {
-    setFormData((prev) => ({
-      ...prev,
-      uploadLogo: e.target.files[0],
-    }));
+    const file = e.target.files?.[0];
+    setLogoError("");
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { setLogoError("Please choose an image file."); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const image = new Image();
+      image.onload = () => {
+        const scale = Math.min(1, 200 / Math.max(image.width || 200, image.height || 200));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round((image.width || 200) * scale));
+        canvas.height = Math.max(1, Math.round((image.height || 200) * scale));
+        canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+        let dataUrl = canvas.toDataURL("image/webp", 0.85);
+        if (!dataUrl.startsWith("data:image/webp")) dataUrl = canvas.toDataURL("image/png");
+        setFormData((prev) => ({ ...prev, uploadLogo: dataUrl }));
+      };
+      image.onerror = () => setLogoError("This image could not be read. Please try another file.");
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
   };
 
   const updateTargetingRule = (ruleId, update) => {
@@ -5027,6 +5057,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
                       {logoPreview && (
                         <img className="offer-logo-preview" src={logoPreview} alt="Offer logo preview" onError={(event) => { event.currentTarget.style.display = "none"; }} />
                       )}
+                      {logoError && <span className="schedule-date-error" role="alert">{logoError}</span>}
                     </div>
                     <div className="form-group">
                       <label>Advertiser *</label>
@@ -5335,6 +5366,7 @@ export default function CreateOfferPage({ editOfferId = null }) {
                         onChange={handleChange}
                         className={fieldClass("endDate")}
                       />
+                      {scheduleDateError && <span className="schedule-date-error" role="alert">The start date must not be later than the end date.</span>}
                     </div>
                     <div className="form-group">
                       <label>Daily Start/Stop</label>

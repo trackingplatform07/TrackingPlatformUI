@@ -4904,3 +4904,6 @@ input:checked + .slider:before {
 .tracking-url-modal .tracking-url-header h2 { white-space: nowrap; }
 .tracking-url-modal .tracking-integration { width: auto !important; margin: 0 !important; padding: 6px 12px !important; }
 .tracking-url-modal .tracking-close { width: 24px !important; height: 24px; margin: 0 !important; padding: 0 !important; background: transparent !important; color: var(--nf-ink-2, #64748b) !important; box-shadow: none !important; }
+
+/* inline field messages (schedule dates, logo) */
+.create-offer-container .schedule-date-error { display: block; margin-top: 4px; color: #dc2626; font: 600 11px 'Inter', Arial, sans-serif; }

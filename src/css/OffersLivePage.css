@@ -622,3 +622,11 @@
 /* Filters: funnel button (the drawer itself is styled in filters.css) */
 .live-offers-filter { position: relative; height: 34px; width: 38px !important; border-radius: 8px; }
 .live-offers-filter.is-active { background: var(--nf-p, #2f62b3); color: #fff; }
+
+/* show the whole logo (not cropped) on a light card */
+.top-offer-card img {
+  object-fit: contain;
+  background: var(--nf-surface-2, #f4f6f9);
+  border: 1px solid var(--nf-line, #e2e8f0);
+  box-sizing: border-box;
+}
