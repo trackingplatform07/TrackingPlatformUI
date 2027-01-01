@@ -3,7 +3,9 @@ import '../css/AddGlobalPostbackModal.css';
 
 const AddOfferPostbackModal = ({ onClose, editingData, onSaved }) => {
   const [formData, setFormData] = useState({
-    position: 'global',
+    // position: 'global',
+    position: 'offer',
+    offerId: '',
     affiliateId: '',
     integrationType: 'default',
     postbackType: 's2s',
@@ -18,6 +20,14 @@ const AddOfferPostbackModal = ({ onClose, editingData, onSaved }) => {
   });
 
   const [affiliates, setAffiliates] = useState([]);
+  // offers for the "Select Offer" field (offer postbacks belong to one offer)
+  const [offers, setOffers] = useState([]);
+  useEffect(() => {
+    fetch('https://localhost:7150/api/Offers', { headers: { accept: '*/*' } })
+      .then((response) => (response.ok ? response.json() : []))
+      .then((data) => setOffers(Array.isArray(data) ? data : []))
+      .catch(() => setOffers([]));
+  }, []);
   const [loading, setLoading] = useState(false);
   const [showAdvance, setShowAdvance] = useState(false);
   const [showPostBody, setShowPostBody] = useState(false);
@@ -70,7 +80,9 @@ const AddOfferPostbackModal = ({ onClose, editingData, onSaved }) => {
       }
       
       setFormData({
-        position: editingData.position || 'global',
+        // position: editingData.position || 'global',
+        position: editingData.position || 'offer',
+        offerId: editingData.offerId?.toString() || '',
         affiliateId: editingData.affiliateRawId?.toString() || editingData.affiliateId?.toString() || '',
         integrationType: editingData.integrationType || 'default',
         postbackType: editingData.type || 's2s',
@@ -88,7 +100,9 @@ const AddOfferPostbackModal = ({ onClose, editingData, onSaved }) => {
       setIsEditMode(false);
       setEditId(null);
       setFormData({
-        position: 'global',
+        // position: 'global',
+        position: 'offer',
+        offerId: '',
         affiliateId: '',
         integrationType: 'default',
         postbackType: 's2s',
@@ -178,6 +192,10 @@ const AddOfferPostbackModal = ({ onClose, editingData, onSaved }) => {
   };
 
   const handleSubmit = async () => {
+    if (formData.position === 'offer' && !formData.offerId) {
+      alert('Please select an offer');
+      return;
+    }
     if (!formData.affiliateId) {
       alert('Please select an affiliate');
       return;
@@ -208,7 +226,8 @@ const AddOfferPostbackModal = ({ onClose, editingData, onSaved }) => {
           affiliateId: formData.affiliateId.toString(),
           affiliateName: affiliateName,
           position: formData.position,
-          offerId: '',
+          // offerId: '',
+          offerId: formData.position === 'offer' ? String(formData.offerId || '') : '',
           eventType: '',
           integrationType: formData.integrationType,
           type: formData.postbackType,
@@ -242,7 +261,8 @@ const AddOfferPostbackModal = ({ onClose, editingData, onSaved }) => {
           affiliateId: formData.affiliateId.toString(),
           affiliateName: affiliateName,
           position: formData.position,
-          offerId: formData.position === 'offer' ? '' : '',
+          // offerId: formData.position === 'offer' ? '' : '',
+          offerId: formData.position === 'offer' ? String(formData.offerId || '') : '',
           eventType: '',
           integrationType: formData.integrationType,
           type: formData.postbackType,
@@ -342,7 +362,8 @@ const AddOfferPostbackModal = ({ onClose, editingData, onSaved }) => {
             <svg className="icon-plus-gp" viewBox="0 0 448 512" fill="currentColor">
               <path d="M248 56c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 176-176 0c-13.3 0-24 10.7-24 24s10.7 24 24 24l176 0 0 176c0 13.3 10.7 24 24 24s24-10.7 24-24l0-176 176 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-176 0 0-176z"/>
             </svg>
-            {isEditMode ? 'Edit Postback' : 'Add Postback'}
+            {/* {isEditMode ? 'Edit Postback' : 'Add Postback'} */}
+            {isEditMode ? 'Edit Offer Postback' : 'Add Offer Postback'}
           </h3>
         </div>
 
@@ -358,6 +379,21 @@ const AddOfferPostbackModal = ({ onClose, editingData, onSaved }) => {
                 </select>
               </div>
             </div>
+
+            {/* Offer - only for offer postbacks */}
+            {formData.position === 'offer' && (
+              <div className="row-gp">
+                <div className="col-md-4-gp">Offer</div>
+                <div className="col-md-6-gp">
+                  <select name="offerId" value={formData.offerId} onChange={handleChange} className="select-gp" required>
+                    <option value="">Select Offer</option>
+                    {offers.map((offer) => (
+                      <option key={offer.id} value={offer.id}>{offer.id} ~ {offer.offerName || 'Untitled offer'}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
 
             {/* Affiliate ID - Dynamic dropdown */}
             <div className="row-gp">

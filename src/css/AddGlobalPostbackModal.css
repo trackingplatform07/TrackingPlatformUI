@@ -372,3 +372,54 @@
 .modal-box-gp .submit-row-gp > .col-md-4-gp { display: none; }
 .modal-box-gp .submit-row-gp > .col-md-6-gp { flex: 0 0 auto; width: auto; max-width: none; padding: 0; }
 .modal-box-gp .btn-primary-gp { display: inline-flex; align-items: center; gap: 6px; width: auto !important; }
+
+/* Add Global / Offer Postback popup layout: sits above the top bar, fixed width,
+   title + close stay at the top, the fields scroll, the save button stays at the bottom */
+.modal-overlay-gp { z-index: 3000 !important; padding: 24px 16px; box-sizing: border-box; }
+.modal-overlay-gp .modal-box-gp {
+  display: flex;
+  flex-direction: column;
+  width: min(820px, calc(100vw - 32px)) !important;
+  max-width: none !important;
+  max-height: calc(100vh - 48px) !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, .28);
+}
+.modal-overlay-gp .modal-header-gp {
+  flex: 0 0 auto;
+  padding: 16px 56px 16px 22px;
+  background: var(--nf-surface, #fff);
+}
+.modal-overlay-gp .modal-header-gp h3 { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--nf-ink, #0f172a); font: 700 16px 'Inter', Arial, sans-serif; }
+.modal-overlay-gp .icon-plus-gp { width: 14px; height: 14px; color: var(--nf-cta-bg, #1b2a4a); }
+.modal-overlay-gp .close-btn-gp {
+  top: 12px !important;
+  right: 14px !important;
+  width: 32px !important;
+  height: 32px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--nf-line, #e2e8f0) !important;
+  border-radius: 8px !important;
+  background: var(--nf-surface, #fff) !important;
+  color: var(--nf-ink-2, #475569) !important;
+  font-size: 20px !important;
+  box-shadow: none !important;
+}
+.modal-overlay-gp .close-btn-gp:hover { background: #fee2e2 !important; border-color: #fecaca !important; color: #b91c1c !important; }
+.modal-overlay-gp .modal-body-gp { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 18px 22px 0; }
+.modal-overlay-gp .row-gp { display: grid !important; grid-template-columns: 170px minmax(0, 1fr); align-items: center; gap: 14px; margin: 0 0 14px !important; }
+.modal-overlay-gp .row-gp > .col-md-4-gp { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; color: var(--nf-ink, #1f2937); font: 600 13px 'Inter', Arial, sans-serif; }
+.modal-overlay-gp .row-gp > .col-md-6-gp { width: auto !important; max-width: none !important; padding: 0 !important; }
+.modal-overlay-gp .row-gp .select-gp,
+.modal-overlay-gp .row-gp textarea,
+.modal-overlay-gp .row-gp input[type="text"] { width: 100% !important; margin: 0 !important; box-sizing: border-box; }
+.modal-overlay-gp .modal-box-gp .submit-row-gp { display: flex !important; margin: 16px -22px 0 !important; padding: 12px 22px; }
+@media (max-width: 640px) {
+  .modal-overlay-gp .row-gp { grid-template-columns: 1fr; gap: 6px; }
+}
+/* keep the popup below the 56px top bar (the page content sits under it) */
+.modal-overlay-gp { padding: 72px 16px 16px !important; align-items: flex-start !important; }
+.modal-overlay-gp .modal-box-gp { max-height: calc(100vh - 88px) !important; }

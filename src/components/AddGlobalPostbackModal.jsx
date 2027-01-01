@@ -342,7 +342,8 @@ const AddGlobalPostbackModal = ({ onClose, editingData, onSaved }) => {
             <svg className="icon-plus-gp" viewBox="0 0 448 512" fill="currentColor">
               <path d="M248 56c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 176-176 0c-13.3 0-24 10.7-24 24s10.7 24 24 24l176 0 0 176c0 13.3 10.7 24 24 24s24-10.7 24-24l0-176 176 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-176 0 0-176z"/>
             </svg>
-            {isEditMode ? 'Edit Postback' : 'Add Postback'}
+            {/* {isEditMode ? 'Edit Postback' : 'Add Postback'} */}
+            {isEditMode ? 'Edit Global Postback' : 'Add Global Postback'}
           </h3>
         </div>
 

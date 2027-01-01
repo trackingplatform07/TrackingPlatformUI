@@ -4907,3 +4907,68 @@ input:checked + .slider:before {
 
 /* inline field messages (schedule dates, logo) */
 .create-offer-container .schedule-date-error { display: block; margin-top: 4px; color: #dc2626; font: 600 11px 'Inter', Arial, sans-serif; }
+
+/* Add Offer / Global Postback popup (offer editor): below the top bar, fixed width,
+   labels and fields in two even columns, title + close stay visible */
+.modal-overlay:has(> .add-postback-modal) { align-items: flex-start !important; padding: 72px 16px 16px !important; box-sizing: border-box; }
+.add-postback-modal {
+  width: min(640px, calc(100vw - 32px)) !important;
+  max-width: none !important;
+  max-height: calc(100vh - 88px) !important;
+  margin: 0 !important;
+  padding: 0 22px 18px !important;
+  box-sizing: border-box;
+  border-radius: 14px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+.add-postback-modal .add-postback-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: 0 -22px 16px !important;
+  padding: 16px 16px 16px 22px;
+  border-bottom: 1px solid var(--nf-line, #e6ebf2);
+  background: var(--nf-surface, #fff);
+}
+.add-postback-modal .add-postback-header h2 { font: 700 16px 'Inter', Arial, sans-serif; }
+.add-postback-modal .add-postback-header button {
+  display: grid; place-items: center;
+  width: 32px !important; height: 32px; margin: 0 !important; padding: 0 !important;
+  border: 1px solid var(--nf-line, #e2e8f0) !important; border-radius: 8px !important;
+  background: var(--nf-surface, #fff) !important; color: var(--nf-ink-2, #475569) !important; font-size: 18px !important; box-shadow: none !important;
+}
+.add-postback-modal .add-postback-header button:hover { background: #fee2e2 !important; border-color: #fecaca !important; color: #b91c1c !important; }
+.add-postback-modal .events-settings-row { display: block !important; width: 100% !important; margin: 0 0 12px !important; padding: 0 !important; }
+.add-postback-modal .events-settings-field,
+.add-postback-modal .fallback-wide-field {
+  display: grid !important;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+.add-postback-modal .events-settings-field > label { margin: 0 !important; color: var(--nf-ink, #1f2937); font: 600 13px 'Inter', Arial, sans-serif; }
+.add-postback-modal .events-settings-field select,
+.add-postback-modal .events-settings-field input,
+.add-postback-modal .events-settings-field textarea {
+  width: 100% !important; max-width: none !important; min-width: 0 !important; margin: 0 !important; box-sizing: border-box;
+}
+.add-postback-modal .events-settings-field textarea { min-height: 70px; }
+.add-postback-modal .add-postback-advance {
+  display: inline-flex !important; align-items: center; gap: 8px;
+  width: auto !important; margin: 4px 0 14px 164px !important; padding: 0 !important;
+  color: var(--nf-ink-2, #475569); font: 500 12.5px 'Inter', Arial, sans-serif; cursor: pointer;
+}
+.add-postback-modal .add-postback-advance input { width: 15px !important; height: 15px !important; margin: 0 !important; padding: 0 !important; accent-color: var(--nf-cta-bg, #1b2a4a); }
+.add-postback-modal .postback-tokens-reference-row { grid-template-columns: 150px minmax(0, 1fr); gap: 14px; }
+.add-postback-modal .postback-tokens-reference-row input { width: 100% !important; min-width: 0 !important; margin: 0 !important; box-sizing: border-box; }
+@media (max-width: 640px) {
+  .add-postback-modal .events-settings-field,
+  .add-postback-modal .fallback-wide-field,
+  .add-postback-modal .postback-tokens-reference-row { grid-template-columns: 1fr; gap: 6px; }
+  .add-postback-modal .add-postback-advance { margin-left: 0 !important; }
+}
+.modal-overlay > .add-postback-modal.add-postback-modal { max-height: calc(100vh - 88px) !important; }

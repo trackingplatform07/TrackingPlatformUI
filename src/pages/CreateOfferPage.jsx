@@ -6134,7 +6134,8 @@ export default function CreateOfferPage({ editOfferId = null }) {
         <div className="modal-overlay" onClick={() => setShowAddPostbackModal(false)}>
           <section className="add-postback-modal" onClick={(event) => event.stopPropagation()} aria-label="Add postback">
             <header className="add-postback-header">
-              <h2>+ Add Postback</h2>
+              {/* <h2>+ Add Postback</h2> */}
+              <h2>+ {addPostbackForm.position === "Global Postback" ? "Add Global Postback" : "Add Offer Postback"}</h2>
               <button type="button" onClick={() => setShowAddPostbackModal(false)} aria-label="Close">×</button>
             </header>
 
